@@ -1,0 +1,2537 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Latent Successor Models</title>
+  <meta name="description" content="Latent Successor Models (LSM) learn visual representations for offline RL through generative modeling of future outcomes and behavioral cloning, without reward or value prediction or pixel reconstruction.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Latent Successor Models">
+  <meta property="og:description" content="Visual representations for offline RL from generative modeling of future outcomes at arbitrary horizons and behavioral cloning: more accurate long-horizon value estimates and stronger performance on 38 visual tasks.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Latent Successor Models">
+  <meta name="twitter:description" content="Visual representations for offline RL from generative modeling of future outcomes at arbitrary horizons and behavioral cloning: more accurate long-horizon value estimates and stronger performance on 38 visual tasks.">
+  <!-- TODO: once the public URL is final, add the absolute-URL tags:
+  <link rel="canonical" href="https://EXAMPLE/lsm/">
+  <meta property="og:url" content="https://EXAMPLE/lsm/">
+  <meta property="og:image" content="https://EXAMPLE/assets/papers/lsm/images/teaser.png">
+  <meta name="twitter:image" content="https://EXAMPLE/assets/papers/lsm/images/teaser.png">
+  -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%231f6b3b'/%3E%3Cpath%20d='M12%2046Q22%2026%2032%2046M12%2046Q32%206%2052%2046'%20fill='none'%20stroke='%23fff'%20stroke-width='4.5'%20stroke-linecap='round'/%3E%3Ccircle%20cx='12'%20cy='46'%20r='4.5'%20fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;700&amp;family=Noto+Sans:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <script>document.documentElement.className = document.documentElement.className.replace("no-js", "js");</script>
+  <style>
+/* ==========================================================================
+   Base styles, adapted from the Value Forcing project page
+   (https://chongyi-zheng.github.io/value-forcing/, CC BY-SA 4.0).
+   ========================================================================== */
+:root {
+  --green: #2f8a4f;
+  --green-dark: #1f6b3b;
+  --green-deep: #174f2c;
+  --green-soft: #eef6f1;
+  --green-tint: #dcefe3;
+  --green-line: #c3dfcc;
+  --orange: #ef8a3c;
+  --orange-ink: #a94a10;
+  --orange-soft: #fdf3ea;
+  --orange-line: #f3d2b5;
+  --grey-mark: #8c939a;
+  --ink: #1f2924;
+  --text: #3a4540;
+  --muted: #5e6a64;
+  --line: #dfe6e2;
+  --line-strong: #c9d5ce;
+  --card: #f7f9f8;
+  --bg: #fff;
+  --bg-alt: #f5f9f6;
+  --code-bg: #1e1e2e;
+  --code-ink: #cdd6f4;
+  --radius: 12px;
+  --font-head: 'Google Sans','Noto Sans',system-ui,sans-serif;
+  --font-body: 'Noto Sans',system-ui,sans-serif;
+  --font-mono: ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  line-height: 1.65;
+}
+[id] {
+  scroll-margin-top: 1rem;
+}
+a {
+  color: var(--green-dark);
+}
+a:hover,
+a:focus-visible {
+  color: var(--green);
+  text-decoration: underline;
+}
+.prose a,
+.note a,
+.citation-link,
+.footer a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .15em;
+}
+:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+.env {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: .9em;
+  white-space: nowrap;
+}
+.prior-ink {
+  color: var(--orange-ink);
+}
+sub {
+  position: relative;
+  bottom: -0.25em;
+  line-height: 0;
+  vertical-align: baseline;
+}
+.nobr,
+.katex {
+  white-space: nowrap;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.scroll-hint,
+.tap-hint {
+  display: none;
+  color: var(--muted);
+  font-size: .8rem;
+}
+.scroll-hint {
+  margin-top: .35rem;
+  text-align: center;
+}
+.section {
+  padding: 3.5rem 1.5rem;
+}
+.section.is-alt {
+  background: var(--bg-alt);
+}
+.section-sep {
+  height: 0;
+  margin: 0;
+  background: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.prose p,
+.section-subtitle,
+.section-lede,
+.fig-caption,
+.teaser-caption,
+.table-notes {
+  text-wrap: pretty;
+}
+.prose p {
+  margin-bottom: 1rem;
+}
+.prose p:last-child {
+  margin-bottom: 0;
+}
+.prose strong {
+  color: var(--green-dark);
+}
+.hero-body {
+  padding: 4rem 1.5rem 2.25rem;
+}
+.publication-title {
+  margin-bottom: 1rem;
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-weight: 700;
+  line-height: 1.15;
+}
+.title-main,
+.title-sub {
+  display: block;
+  text-wrap: balance;
+}
+.title-main {
+  color: #2ca02c;
+  font-size: 3.2rem;
+  letter-spacing: -0.01em;
+}
+.title-sub {
+  margin-top: .35rem;
+  font-size: 2.1rem;
+}
+.publication-tagline {
+  max-width: 760px;
+  margin: 0 auto 1.25rem;
+  color: #3b4741;
+  font-family: var(--font-head);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.publication-authors {
+  font-family: var(--font-head);
+  font-size: 1.25rem;
+}
+.publication-authors a {
+  color: #2ca02c;
+}
+.publication-authors+.publication-authors {
+  margin-top: .35rem;
+}
+.publication-authors.affiliations {
+  color: var(--text);
+}
+.author-block {
+  display: inline-block;
+  margin: 0 1rem;
+}
+.publication-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .6rem;
+  margin-top: 1.4rem;
+}
+.publication-links .button {
+  min-height: 44px;
+  font-family: var(--font-head);
+}
+.publication-links .button.is-dark:hover,
+.publication-links .button.is-dark:focus-visible {
+  color: #fff;
+  background-color: var(--green-dark);
+  text-decoration: none;
+}
+.publication-links .button.is-dark:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+.teaser {
+  padding: 0 1.5rem 1rem;
+}
+.teaser-figure {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+.teaser-caption {
+  max-width: 860px;
+  margin: .75rem auto 0;
+  color: var(--muted);
+  font-size: .95rem;
+  line-height: 1.6;
+  text-align: center;
+}
+.teaser-caption strong {
+  color: var(--ink);
+}
+.tldr-box {
+  padding: 1.6rem 1.9rem 1.75rem;
+  background: var(--green-soft);
+  border: 1px solid var(--green-line);
+  border-radius: var(--radius);
+  font-size: 1.06rem;
+  line-height: 1.75;
+}
+.tldr-heading {
+  margin-bottom: .6rem;
+  color: var(--green);
+  font-family: var(--font-head);
+  font-size: 1.9rem;
+  font-weight: 700;
+  text-align: center;
+}
+.tldr-box strong {
+  color: var(--green-dark);
+}
+.section-heading {
+  margin-bottom: 1.1rem;
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-size: 1.85rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.section-heading .accent {
+  color: var(--green-dark);
+}
+.section-heading.is-tagline {
+  margin-bottom: .3rem;
+  color: var(--green-dark);
+}
+#problem .section-heading {
+  color: #000;
+}
+.kicker {
+  margin-bottom: .35rem;
+  color: var(--green-deep);
+  font-family: var(--font-head);
+  font-size: .85rem;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.kicker.is-prior {
+  color: var(--orange-ink);
+}
+.section-subtitle {
+  max-width: 760px;
+  margin-bottom: 1.6rem;
+  color: var(--muted);
+  font-size: .95rem;
+  line-height: 1.5;
+}
+.section-lede {
+  max-width: 820px;
+  margin-bottom: 1.75rem;
+  color: var(--muted);
+  font-size: 1.08rem;
+  line-height: 1.6;
+}
+.key-question {
+  color: var(--green-dark);
+  font-family: var(--font-head);
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-wrap: balance;
+}
+.problem-split {
+  display: grid;
+  grid-template-columns: minmax(0,1.45fr) minmax(0,1fr);
+  gap: 2rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+.example-figure {
+  padding: 1rem 1.1rem .85rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.example-panels {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 1rem;
+}
+.example-panels svg {
+  display: block;
+  width: 100%;
+  max-width: 200px;
+  height: auto;
+  margin: 0 auto;
+}
+.example-figure figcaption {
+  margin-top: .4rem;
+  color: var(--muted);
+  font-size: .85rem;
+  text-align: center;
+}
+.failure-grid {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 1rem;
+  margin: 0 0 1.5rem;
+}
+.failure-card {
+  padding: 1rem 1.1rem 1.1rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--orange);
+  border-radius: 10px;
+  font-size: .93rem;
+}
+.failure-card h3 {
+  margin-bottom: .15rem;
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.failure-methods {
+  margin-bottom: .45rem;
+  color: var(--orange-ink);
+  font-size: .82rem;
+  font-weight: 600;
+}
+.failure-methods a {
+  color: inherit;
+  white-space: nowrap;
+}
+.table-title {
+  margin: 1.5rem 0 .5rem;
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-size: .98rem;
+  font-weight: 700;
+}
+.table-title.is-label {
+  margin: 1.25rem 0 .45rem;
+  color: var(--muted);
+  font-size: .74rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.table-card {
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+#missing .table-card {
+  margin-top: 1.5rem;
+  border: 0;
+  border-radius: 0;
+}
+.compare-table {
+  width: 100%;
+  min-width: 940px;
+  border-collapse: collapse;
+  border-top: 2px solid var(--line-strong);
+  border-bottom: 2px solid var(--line-strong);
+  font-size: .9rem;
+}
+.compare-table tr>th,
+.compare-table tr>td {
+  padding: .25rem .4rem;
+  text-align: center;
+  vertical-align: middle;
+  line-height: 1.3;
+}
+.compare-table thead th {
+  padding-top: .45rem;
+  padding-bottom: .45rem;
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-size: .92rem;
+  line-height: 1.25;
+  border-bottom: 1px solid var(--line-strong);
+}
+.compare-table th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 10.5rem;
+  background: #fff;
+  text-align: left;
+}
+.compare-table tbody th {
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.compare-table tbody tr:first-child>* {
+  padding-top: .45rem;
+}
+.compare-table tbody tr:last-child>* {
+  padding-bottom: .45rem;
+}
+.compare-table .cite {
+  display: block;
+  margin-top: .15rem;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: .72rem;
+  font-weight: 400;
+}
+.compare-table .is-ours {
+  background: var(--green-soft);
+}
+.compare-table thead .is-ours {
+  color: var(--green-dark);
+  background: var(--green-tint);
+  box-shadow: inset 0 3px 0 var(--green);
+}
+.compare-table .target {
+  font-size: .82rem;
+  line-height: 1.3;
+}
+.compare-table .yes {
+  color: var(--green);
+}
+.compare-table .no {
+  color: var(--orange-ink);
+}
+.compare-table sup {
+  color: var(--muted);
+  font-size: .7rem;
+}
+.table-notes {
+  margin-top: .6rem;
+  color: var(--muted);
+  font-size: .82rem;
+  line-height: 1.5;
+}
+.method-card {
+  margin: 1.5rem 0;
+  padding: 1.6rem 1.8rem;
+  background: #f8f9fa;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.method-card.is-featured {
+  background: var(--green-soft);
+  border-color: var(--green-line);
+}
+.method-card-heading {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin-bottom: .9rem;
+}
+.method-card-heading h3 {
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.method-number {
+  display: inline-flex;
+  flex: 0 0 2rem;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  color: var(--green-dark);
+  background: #fff;
+  border: 1px solid var(--green-line);
+  border-radius: 50%;
+  font-family: var(--font-head);
+  font-size: .9rem;
+  font-weight: 700;
+}
+.eq-box {
+  --scroll-bg: #fff;
+  margin: 1rem 0 1.2rem;
+  padding: .55rem 1rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.eq-box.is-key {
+  border: 1.5px solid var(--green);
+  box-shadow: 0 2px 10px rgba(31,107,59,0.08);
+}
+.eq-box.is-narrow {
+  max-width: 620px;
+  margin-right: auto;
+  margin-left: auto;
+}
+.eq-tag {
+  display: block;
+  padding-top: .2rem;
+  color: var(--green-dark);
+  font-family: var(--font-head);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.eq-where {
+  margin: -0.15rem 0 .6rem;
+  color: var(--muted);
+  font-size: .85rem;
+  text-align: center;
+}
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: .1rem 0;
+  text-align: left;
+  background: linear-gradient(to right,var(--scroll-bg,#fff) 30%,rgba(255,255,255,0)) left center / 2rem 100% no-repeat local,linear-gradient(to left,var(--scroll-bg,#fff) 30%,rgba(255,255,255,0)) right center / 2rem 100% no-repeat local,radial-gradient(farthest-side at 0 50%,rgba(31,41,36,0.18),rgba(31,41,36,0)) left center / .75rem 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,rgba(31,41,36,0.18),rgba(31,41,36,0)) right center / .75rem 100% no-repeat scroll;
+}
+.katex-display>.katex {
+  display: inline-block;
+  min-width: 100%;
+  text-align: center;
+}
+.eq-box .katex-display {
+  margin: .5rem 0;
+}
+.katex .tag {
+  display: inline-block;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+.endpoint-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  column-gap: 1rem;
+  row-gap: 0;
+  margin: 1.25rem 0 1.4rem;
+}
+.endpoint-card {
+  --scroll-bg: #fff;
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: auto auto 1fr;
+  grid-template-rows: subgrid;
+  min-width: 0;
+  padding: .9rem 1.1rem 1rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: .94rem;
+}
+.endpoint-equation {
+  min-width: 0;
+  align-self: center;
+}
+.endpoint-label {
+  color: var(--green-dark);
+  font-family: var(--font-head);
+  font-weight: 700;
+}
+.endpoint-label .chip {
+  margin-left: .35rem;
+  padding: .1rem .55rem;
+  color: var(--green-deep);
+  background: var(--green-soft);
+  border-radius: 999px;
+  font-size: .68rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  vertical-align: 2px;
+}
+.endpoint-card .katex-display {
+  margin: .65rem 0;
+}
+.guarantee-title {
+  margin: 1.4rem 0 .35rem;
+  color: var(--green-dark);
+  font-family: var(--font-head);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.aside-box {
+  margin-top: 1.4rem;
+  padding: 1rem 1.2rem;
+  background: #fff;
+  border: 1px dashed var(--green-line);
+  border-radius: 10px;
+  font-size: .94rem;
+}
+.aside-title {
+  margin-bottom: .35rem;
+  color: var(--green-dark);
+  font-family: var(--font-head);
+  font-weight: 700;
+}
+.aside-box .eq-box {
+  margin: .75rem 0;
+  background: var(--card);
+  border-color: var(--line);
+  --scroll-bg: var(--card);
+}
+.note {
+  display: flex;
+  gap: .7rem;
+  align-items: baseline;
+  margin-top: 1.2rem;
+  padding: .75rem 1rem;
+  background: #fff;
+  border-left: 3px solid var(--green);
+  border-radius: 0 8px 8px 0;
+  font-size: .93rem;
+}
+.note .fas {
+  color: var(--green);
+}
+.algo-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 1rem;
+  margin: 1.25rem 0 1.1rem;
+}
+.algo-card {
+  min-width: 0;
+  padding: 1.1rem 1.25rem 1.2rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--green);
+  border-radius: 10px;
+  font-size: .94rem;
+}
+.algo-card.is-ivf {
+  border-top-color: var(--green-deep);
+}
+.algo-type {
+  color: var(--muted);
+  font-family: var(--font-head);
+  font-size: .74rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.algo-card h4 {
+  margin: .05rem 0 .45rem;
+  color: var(--green-dark);
+  font-family: var(--font-head);
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.algo-card.is-ivf h4 {
+  color: var(--green-deep);
+}
+.algo-card p {
+  margin-bottom: .6rem;
+}
+.algo-card p:last-child {
+  margin-bottom: 0;
+}
+.algo-card .katex-display {
+  --scroll-bg: #fff;
+  margin: .6rem 0 .8rem;
+  font-size: .85rem;
+}
+.algorithm-scroll {
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.algorithm-panel {
+  min-width: 50rem;
+  padding: 1rem 1.25rem;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: .95rem;
+  line-height: 1.7;
+}
+.algorithm-panel strong {
+  color: inherit;
+}
+.algorithm-title {
+  padding-bottom: .6rem;
+  border-bottom: 1px solid var(--line-strong);
+  font-family: var(--font-head);
+  font-size: 1.1rem;
+}
+.algorithm-title strong {
+  margin-right: .35rem;
+}
+.algorithm-input {
+  margin: .7rem 0;
+}
+.algorithm-steps {
+  list-style: decimal outside;
+  margin: 0;
+  padding-left: 2rem;
+}
+.algorithm-steps>li {
+  padding-left: .25rem;
+  margin: .3rem 0;
+}
+.algorithm-steps>li::marker {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.algorithm-steps>.algorithm-nested {
+  padding-left: 1.5rem;
+}
+.algorithm-comment {
+  float: right;
+  margin-left: 1rem;
+  color: var(--muted);
+  font-size: .9em;
+}
+.algorithm-comment::before {
+  content: '\25C1\00A0';
+}
+.algorithm-vf,
+.prose .algorithm-vf,
+.algorithm-vf .algorithm-comment {
+  color: #2ca02c;
+}
+.algorithm-ivf,
+.algorithm-ivf .algorithm-comment {
+  color: var(--green);
+}
+#algorithm-1 .algorithm-ivf,
+#algorithm-1 .algorithm-ivf .algorithm-comment {
+  color: var(--green-dark);
+}
+.toggle {
+  margin-top: 1.25rem;
+}
+.toggle>summary {
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: .5rem;
+  min-height: 40px;
+  padding: .45rem 1rem;
+  color: var(--green-dark);
+  background: #fff;
+  border: 1px solid var(--green-line);
+  border-radius: 1.25rem;
+  font-family: var(--font-head);
+  font-size: .95rem;
+  font-weight: 700;
+  line-height: 1.35;
+  list-style: none;
+  cursor: pointer;
+}
+.toggle>summary::-webkit-details-marker {
+  display: none;
+}
+.toggle>summary:hover {
+  background: var(--green-soft);
+}
+.toggle .chev {
+  font-size: .75em;
+  transition: transform .2s ease;
+}
+.toggle[open] .chev {
+  transform: rotate(90deg);
+}
+.toggle .when-open,
+.toggle[open] .when-closed {
+  display: none;
+}
+.toggle[open] .when-open {
+  display: inline;
+}
+.toggle-body {
+  box-sizing: border-box;
+  margin-top: 1rem;
+}
+.figure {
+  margin: 0;
+}
+.fig-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.fig-link {
+  display: block;
+  cursor: zoom-in;
+}
+.fig-frame {
+  padding: .75rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.fig-scroll {
+  overflow-x: auto;
+}
+.fig-caption {
+  margin-top: .75rem;
+  color: var(--muted);
+  font-size: .94rem;
+  line-height: 1.6;
+}
+.fig-caption strong {
+  color: var(--ink);
+}
+.hatch-swatch {
+  display: inline-block;
+  width: 1.1em;
+  height: .55em;
+  border: 1px solid currentColor;
+  background: repeating-linear-gradient(135deg,transparent 0,transparent 3px,currentColor 3px,currentColor 4px);
+  vertical-align: baseline;
+}
+.container.experiments-container {
+  max-width: 1152px;
+}
+.experiments-container .breakout {
+  margin-right: 0;
+  margin-left: 0;
+}
+.benchmark-gallery {
+  display: grid;
+  grid-template-columns: minmax(0,4fr) minmax(0,3fr);
+  gap: 1.5rem;
+  margin: 1.5rem 0 .75rem;
+}
+.benchmark-group {
+  min-width: 0;
+}
+.benchmark-group h3 {
+  margin-bottom: .6rem;
+  color: var(--green-dark);
+  font-family: var(--font-head);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.benchmark-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--benchmark-columns,3),minmax(0,1fr));
+  gap: .65rem;
+}
+.benchmark-card {
+  min-width: 0;
+  margin: 0;
+}
+.benchmark-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: #eef1ef;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.benchmark-card figcaption {
+  margin-top: .35rem;
+  color: var(--muted);
+  font-size: .78rem;
+  line-height: 1.4;
+  text-align: center;
+}
+.result-block {
+  margin-top: 3.75rem;
+}
+.result-title {
+  margin-bottom: .3rem;
+  color: var(--green-dark);
+  font-family: var(--font-head);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.sub-heading {
+  margin: 2.75rem 0 .4rem;
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.result-highlight {
+  margin-top: 1.5rem;
+  padding: 1.4rem 1.6rem 1.5rem;
+  background: var(--green-soft);
+  border: 1px solid var(--green-line);
+  border-radius: var(--radius);
+}
+.result-summary {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1.35fr);
+  gap: 1rem 2rem;
+  align-items: center;
+}
+.result-big {
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.result-big span {
+  color: var(--green-dark);
+}
+.result-aside {
+  margin-top: .5rem;
+  color: var(--muted);
+  font-size: .9rem;
+  line-height: 1.5;
+}
+.result-copy {
+  font-size: .95rem;
+}
+.stat-list {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: .85rem 1.5rem;
+}
+.stat-value {
+  display: block;
+  color: var(--green-dark);
+  font-family: var(--font-head);
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.stat-label {
+  display: block;
+  margin-top: .15rem;
+  color: var(--muted);
+  font-size: .84rem;
+  line-height: 1.4;
+}
+.stat-raw {
+  display: block;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.data-table {
+  width: 100%;
+  font-size: .88rem;
+  font-variant-numeric: tabular-nums;
+}
+.data-table th,
+.data-table td {
+  padding: .42rem .6rem;
+  text-align: center;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+.data-table thead th {
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-size: .84rem;
+  border-bottom: 2px solid var(--line-strong);
+}
+.data-table tbody th {
+  color: var(--ink);
+  font-weight: 400;
+  text-align: left;
+}
+.data-table tbody tr:last-child>* {
+  border-bottom: 0;
+}
+.data-table .std {
+  margin-left: 1px;
+  color: var(--muted);
+  font-size: .8em;
+  font-weight: 400;
+}
+.data-table .is-ours {
+  color: var(--green-deep);
+  background: var(--green-soft);
+}
+.data-table thead .is-ours {
+  color: var(--green-dark);
+  background: var(--green-tint);
+}
+.data-table .is-ref {
+  color: var(--muted);
+}
+.data-table .best {
+  font-weight: 700;
+}
+.data-table .who {
+  display: block;
+  color: var(--muted);
+  font-size: .74rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.takeaways {
+  margin: .9rem 0 0;
+  padding-left: 1.2rem;
+  list-style: disc;
+}
+.takeaways li {
+  margin-bottom: .55rem;
+}
+.takeaways li::marker {
+  color: var(--green);
+}
+.tabbar {
+  display: inline-flex;
+  gap: 3px;
+  margin-bottom: 1rem;
+  padding: 3px;
+  background: #fff;
+  border: 1px solid var(--green-line);
+  border-radius: 999px;
+}
+.tabbar button {
+  padding: .45rem 1.05rem;
+  color: var(--green-dark);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  font-family: var(--font-head);
+  font-size: .92rem;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.tabbar button:hover {
+  background: var(--green-soft);
+}
+.tabbar button[aria-selected="true"] {
+  color: #fff;
+  background: var(--green-dark);
+}
+.no-js .tabbar {
+  display: none;
+}
+.js .tab-panel:not(.is-active) {
+  display: none;
+}
+.no-js .tab-panel+.tab-panel {
+  margin-top: 2.5rem;
+}
+.table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1.25rem;
+  margin-bottom: .75rem;
+}
+.toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem 1.25rem;
+}
+.size-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: #fff;
+  border: 1px solid var(--green-line);
+  border-radius: 999px;
+}
+.size-switch button {
+  min-width: 3.6rem;
+  padding: .35rem .85rem;
+  color: var(--green-dark);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  font-family: var(--font-head);
+  font-size: .9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.size-switch button:hover {
+  background: var(--green-soft);
+}
+.size-switch button[aria-pressed="true"] {
+  color: #fff;
+  background: var(--green-dark);
+}
+.row-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  color: var(--text);
+  font-size: .88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.row-toggle input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+.no-js .table-toolbar,
+.no-js .results-caption,
+.no-js #results-card,
+.no-js #ocbench-results-card,
+.no-js #full-results .scroll-hint,
+.no-js #ocbench-results .scroll-hint {
+  display: none;
+}
+.table-legend {
+  color: var(--muted);
+  font-size: .85rem;
+}
+.swatch {
+  display: inline-block;
+  width: .95rem;
+  height: .95rem;
+  margin-right: .35rem;
+  background: var(--green-tint);
+  border: 1px solid var(--green-line);
+  border-radius: 3px;
+  vertical-align: -2px;
+}
+.results-caption {
+  margin-bottom: .5rem;
+  color: var(--text);
+  font-size: .88rem;
+}
+.results-table {
+  min-width: 1040px;
+  font-size: .8rem;
+}
+.results-table.is-ocbench {
+  min-width: 760px;
+}
+.results-table th,
+.results-table td {
+  padding: .32rem .45rem;
+}
+.results-table thead .grp {
+  color: var(--muted);
+  font-size: .72rem;
+  text-align: center;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--line);
+}
+.results-table .task-cell {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 7.75rem;
+  background: #fff;
+  text-align: left;
+}
+.results-table .domain-row th {
+  padding-top: .65rem;
+  background: #f8faf9;
+  text-align: left;
+}
+.results-table .domain-row span {
+  position: sticky;
+  left: .5rem;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: .8rem;
+  font-weight: 600;
+}
+.results-table .grp-start {
+  border-left: 2px solid var(--line-strong);
+}
+.results-table thead .col-ours {
+  color: var(--green-dark);
+  background: var(--green-tint);
+}
+.results-table td.hl {
+  color: var(--green-deep);
+  background: var(--green-tint);
+  font-weight: 700;
+}
+.results-table tr.is-avg>* {
+  font-weight: 600;
+}
+.results-table tr.is-overall>* {
+  font-weight: 700;
+  border-top: 2px solid var(--line-strong);
+}
+.results-table .avg-domain {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: .95em;
+}
+.is-summary .results-table .task-row,
+.is-summary .results-table .domain-row {
+  display: none;
+}
+.is-summary .results-table .avg-domain {
+  display: inline;
+}
+.study-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 2rem;
+  margin-top: 1.25rem;
+}
+.study {
+  min-width: 0;
+}
+.study h4 {
+  margin-bottom: .75rem;
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.bibtex-card {
+  overflow: hidden;
+  background: var(--code-bg);
+  border-radius: 10px;
+}
+.bibtex-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .5rem .6rem .5rem 1.5rem;
+  border-bottom: 1px solid rgba(255,255,255,0.09);
+}
+.bibtex-label {
+  color: #9399b2;
+  font-family: var(--font-mono);
+  font-size: .78rem;
+}
+.bibtex-code {
+  margin: 0;
+  padding: 1rem 1.5rem 1.25rem;
+  color: var(--code-ink);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: .86rem;
+  line-height: 1.7;
+}
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .3rem .75rem;
+  color: #e8f2ec;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 6px;
+  font-family: var(--font-head);
+  font-size: .82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.copy-btn:hover {
+  background: rgba(255,255,255,0.15);
+}
+.copy-btn.is-copied {
+  color: #a8e6bd;
+  border-color: #7fd39a;
+}
+.no-js .copy-btn {
+  display: none;
+}
+.footer {
+  padding: 2rem 1.5rem;
+  color: var(--muted);
+  background: #f1f6f3;
+  border-top: 1px solid var(--line);
+  font-size: .88rem;
+  text-align: center;
+}
+@media (min-width: 1216px) {
+  .breakout {
+    margin-right: -80px;
+    margin-left: -80px;
+  }
+}
+@media (max-width: 768px) {
+  body {
+    line-height: 1.6;
+  }
+  .section {
+    padding: 1.75rem 1rem;
+  }
+  .result-block {
+    margin-top: 2.25rem;
+  }
+  .sub-heading {
+    margin-top: 1.75rem;
+  }
+  .failure-grid {
+    gap: .75rem;
+  }
+  .failure-card {
+    padding: .75rem .9rem .8rem;
+    font-size: .9rem;
+  }
+  .hero-body {
+    padding: 2.5rem 1rem 1.5rem;
+  }
+  .title-main {
+    font-size: 2.4rem;
+  }
+  .title-sub {
+    font-size: 1.5rem;
+  }
+  .publication-tagline {
+    font-size: 1.08rem;
+  }
+  .publication-authors {
+    font-size: 1.1rem;
+  }
+  .author-block {
+    margin: 0 .5rem;
+  }
+  .teaser {
+    padding: 0 1rem .5rem;
+  }
+  .teaser-caption {
+    font-size: .9rem;
+    text-align: left;
+  }
+  .tldr-box {
+    padding: 1.1rem 1.1rem 1.2rem;
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+  .section-heading {
+    font-size: 1.5rem;
+  }
+  .section-lede {
+    font-size: 1rem;
+  }
+  .result-title {
+    font-size: 1.35rem;
+  }
+  .method-card {
+    padding: 1rem .9rem 1.1rem;
+  }
+  .method-card-heading {
+    align-items: flex-start;
+  }
+  .method-card-heading h3 {
+    font-size: 1.2rem;
+  }
+  .problem-split,
+  .failure-grid,
+  .endpoint-grid,
+  .algo-grid,
+  .study-grid,
+  .benchmark-gallery,
+  .result-summary {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .endpoint-grid {
+    row-gap: 1rem;
+  }
+  .endpoint-card {
+    grid-row: auto;
+    grid-template-rows: auto auto auto;
+    row-gap: 0;
+  }
+  .benchmark-gallery {
+    gap: 1.25rem;
+  }
+  .example-figure {
+    max-width: 360px;
+    margin: 0 auto;
+  }
+  .result-highlight {
+    padding: 1.1rem;
+  }
+  .result-big {
+    font-size: 1.2rem;
+  }
+  .stat-value {
+    font-size: 1.4rem;
+  }
+  .eq-box {
+    padding: .35rem .45rem;
+  }
+  .eq-box .katex-display,
+  .endpoint-card .katex-display {
+    font-size: .86em;
+  }
+  .endpoint-card,
+  .aside-box,
+  .algo-card {
+    padding-right: .8rem;
+    padding-left: .8rem;
+  }
+  .data-table th[scope="row"],
+  .data-table thead tr:first-child>th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: #fff;
+  }
+}
+@media (max-width: 640px) {
+  .tap-hint {
+    display: inline;
+  }
+  body {
+    line-height: 1.55;
+  }
+  .section {
+    padding: 1.5rem 1rem;
+  }
+  .method-card {
+    margin: 1.1rem 0;
+  }
+  .section-subtitle {
+    font-size: .9rem;
+  }
+  .fig-caption,
+  .result-copy {
+    font-size: .88rem;
+  }
+  .table-notes {
+    font-size: .78rem;
+  }
+  .result-highlight {
+    padding: .9rem;
+  }
+  .benchmark-grid {
+    grid-template-columns: repeat(var(--benchmark-columns,3),minmax(9.5rem,1fr));
+    overflow-x: auto;
+    padding-bottom: .4rem;
+  }
+  .fig-scroll>.fig-link {
+    width: 720px;
+    max-width: none;
+  }
+  .scroll-hint {
+    display: block;
+  }
+  .toggle>summary {
+    font-size: .9rem;
+  }
+  .tabbar {
+    display: flex;
+  }
+  .tabbar button {
+    flex: 1 1 0;
+    padding: .45rem .6rem;
+    font-size: .86rem;
+  }
+  .tab-wide {
+    display: none;
+  }
+  .stat-list {
+    gap: .75rem 1rem;
+  }
+  .stat-value {
+    font-size: 1.25rem;
+  }
+  .data-table.is-fit {
+    font-size: .82rem;
+  }
+  .data-table.is-fit th,
+  .data-table.is-fit td {
+    padding: .4rem .3rem;
+  }
+  .data-table.is-fit thead th {
+    white-space: normal;
+  }
+  .bibtex-code {
+    padding: .9rem 1rem 1.1rem;
+    font-size: .8rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .bibtex-bar {
+    padding-left: 1rem;
+  }
+}
+@media (max-width: 480px) {
+  .publication-links {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,9.5rem));
+    justify-content: center;
+  }
+  .example-figure {
+    padding: .85rem .75rem .7rem;
+  }
+  .example-panels {
+    gap: .75rem;
+  }
+  .eq-box .katex-display,
+  .endpoint-card .katex-display {
+    font-size: .8em;
+  }
+  .method-card {
+    padding-right: .75rem;
+    padding-left: .75rem;
+  }
+}
+@media (max-width: 380px) {
+  .eq-box .katex-display,
+  .endpoint-card .katex-display {
+    font-size: .76em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .toggle .chev {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   LSM additions
+   ========================================================================== */
+.equal-contribution {
+  margin-top: .55rem;
+  color: var(--muted);
+  font-family: var(--font-head);
+  font-size: .92rem;
+}
+.teaser-figure.is-compact .fig-link {
+  max-width: 660px;
+  margin: 0 auto;
+}
+@media (min-width: 1024px) {
+  /* Keep the teaser caption on a single line where there is room. */
+  .teaser-figure.is-compact .teaser-caption {
+    max-width: none;
+    white-space: nowrap;
+  }
+}
+.method-figure {
+  margin: 1.5rem 0 .5rem;
+}
+.figure.is-medium {
+  max-width: 920px;
+  margin-right: auto;
+  margin-left: auto;
+}
+.figure.is-narrow {
+  max-width: 700px;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+/* Qualitative comparison (stacked rows) */
+.qual-stack {
+  display: grid;
+  gap: 1.1rem;
+  padding: 1rem 1rem 1.1rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.qual-row {
+  min-width: 0;
+}
+.qual-label {
+  margin-bottom: .2rem;
+  color: var(--orange-ink);
+  font-family: var(--font-head);
+  font-size: .92rem;
+  font-weight: 700;
+}
+.qual-label.is-ours {
+  color: var(--green-dark);
+}
+.qual-note {
+  margin-left: .35rem;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: .82rem;
+  font-weight: 400;
+}
+.qual-row .fig-link {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+/* Benchmark gallery with three groups of still frames */
+.benchmark-gallery.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.benchmark-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: #eef1ef;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+/* KaTeX keeps an absolutely positioned MathML copy of every formula. Anchor it
+   to the formula so copies inside horizontal scrollers (the algorithm box)
+   cannot widen the page on small screens. */
+.katex {
+  position: relative;
+}
+
+/* Results table */
+.row-toggle[hidden] {
+  display: none;
+}
+.results-table {
+  min-width: 920px;
+}
+.results-table.is-robomimic {
+  min-width: 760px;
+}
+.results-table .flat-row th {
+  font-family: var(--font-mono);
+}
+.results-table tr.is-avg .avg-domain {
+  font-weight: 600;
+}
+.result-takeaways {
+  margin-top: 1.25rem;
+}
+
+/* Three ablation studies in a row */
+.study-grid.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+.study-grid.is-three .study h4 {
+  font-size: 1.05rem;
+}
+
+@media (max-width: 900px) {
+  .benchmark-gallery.is-three,
+  .study-grid.is-three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .study-grid.is-three .figure {
+    max-width: 480px;
+    margin-right: auto;
+    margin-left: auto;
+  }
+}
+@media (max-width: 640px) {
+  .qual-stack {
+    padding: .7rem .6rem .8rem;
+  }
+}
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-body">
+      <div class="container is-max-desktop has-text-centered">
+        <h1 class="publication-title">
+          <span class="title-main">Latent Successor Models</span>
+        </h1>
+        <div class="publication-authors">
+          <span class="author-block"><a href="https://chongyi-zheng.github.io/" rel="external nofollow noopener" target="_blank">Chongyi Zheng</a><sup>*1</sup></span>
+          <span class="author-block"><a href="https://kwanyoungpark.github.io/" rel="external nofollow noopener" target="_blank">Kwanyoung Park</a><sup>*2</sup></span>
+          <span class="author-block"><a href="https://people.eecs.berkeley.edu/~svlevine/" rel="external nofollow noopener" target="_blank">Sergey Levine</a><sup>2</sup></span>
+          <span class="author-block"><a href="https://ben-eysenbach.github.io/" rel="external nofollow noopener" target="_blank">Benjamin Eysenbach</a><sup>1</sup></span>
+        </div>
+        <div class="publication-authors affiliations">
+          <span class="author-block"><sup>1</sup>Princeton University</span>
+          <span class="author-block"><sup>2</sup>University of California, Berkeley</span>
+        </div>
+        <p class="equal-contribution"><sup>*</sup>Equal contribution</p>
+        <nav class="publication-links" aria-label="Paper resources">
+          <!-- TODO: replace href with the arXiv / OpenReview link of the paper. -->
+          <a class="button is-dark is-rounded" href="#" rel="external nofollow noopener">
+            <span class="icon"><i class="fas fa-file-pdf" aria-hidden="true"></i></span>
+            <span>Paper</span>
+          </a>
+          <!-- TODO: replace href with the code repository (the paper currently points to the GitHub profile). -->
+          <a class="button is-dark is-rounded" href="https://github.com/chongyi-zheng/" rel="external nofollow noopener" target="_blank">
+            <span class="icon"><i class="fas fa-code" aria-hidden="true"></i></span>
+            <span>Code</span>
+          </a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="teaser" id="teaser" aria-label="Overview figure">
+      <figure class="teaser-figure is-compact">
+        <a class="fig-link" href="assets/papers/lsm/images/teaser.png">
+          <img class="fig-img teaser-img" src="assets/papers/lsm/images/teaser.png" width="1141" height="726" fetchpriority="high" alt="Overview of Latent Successor Models. An encoder maps the current observation to a latent state, which feeds an actor trained with a behavioral cloning loss and the LSM, which predicts a future latent state at horizon h. A second copy of the encoder and LSM, applied to the next observation at horizon h minus 1, provides the target for a bootstrapped flow-matching loss.">
+        </a>
+        <figcaption class="teaser-caption">
+          <strong>Latent Successor Models (LSM)</strong> learn visual representations via generative successor modeling and behavioral cloning.
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="tldr">
+      <div class="container is-max-desktop">
+        <div class="tldr-box">
+          <h2 class="tldr-heading">TL;DR</h2>
+          <p>
+            <strong>Latent Successor Models (LSM)</strong> learn visual representations for RL through <strong>generative successor modeling at arbitrary horizons</strong> and behavioral cloning, without reward or value prediction or pixel reconstruction. Sampling distant future latent states directly, instead of rolling out step by step, gives more accurate long-horizon value estimates. Across <strong>38 visual offline RL tasks</strong>, LSM improves over prior model-free and model-based methods, with particularly large gains on long-horizon tasks.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <hr class="section-sep">
+
+    <section class="section" id="problem">
+      <div class="container is-max-desktop">
+        <h2 class="section-heading is-tagline">Learning visual representations for long-horizon control</h2>
+        <div class="prose">
+          <p>
+            An effective reinforcement learning (RL) agent must reason about both the immediate outcomes and the long-term consequences of its actions. This is especially hard when learning from pixels, because image observations may contain information <u>irrelevant to control</u>. Prior methods compress pixels into a compact representation, learned with auxiliary losses or by combining representation learning with <u>reward prediction and value estimation</u>.
+          </p>
+          <p class="key-question">Can we learn representations that support long-horizon value estimation and control without directly training them to predict rewards or values?</p>
+          <p>
+            Predicting environment transitions offers a natural starting point. <strong>Generative successor models</strong> directly model the distribution of distant future outcomes induced by a policy. Jointly learning such a model with the visual representation trains the image encoder <strong>without reward and value supervision or pixel reconstruction</strong> (see the <a href="#teaser">figure above</a>).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <hr class="section-sep">
+
+    <section class="section is-alt" id="missing">
+      <div class="container is-max-desktop">
+        <h2 class="section-heading is-tagline">Prior methods lack direct long-horizon prediction in latent space</h2>
+        <p class="mb-5">
+          Offline RL from pixels requires both representation learning and reliable value estimation from a fixed dataset. Prior methods differ in how they train the representation and in how far into the future they can predict.
+        </p>
+        <div class="failure-grid">
+          <article class="failure-card">
+            <h3>Reward- and value-supervised<br>representations</h3>
+            <p class="failure-methods"><a class="citation-link" href="https://arxiv.org/abs/2203.04955" rel="external nofollow noopener" target="_blank">TD-MPC</a>, <a class="citation-link" href="https://arxiv.org/abs/2006.10742" rel="external nofollow noopener" target="_blank">Bisimulation</a>, <a class="citation-link" href="https://arxiv.org/abs/2501.16142" rel="external nofollow noopener" target="_blank">MR.Q</a></p>
+            <p>Combine representation learning with reward prediction and value estimation. Reconstruction-based alternatives may preserve visual details irrelevant to control.</p>
+          </article>
+          <article class="failure-card">
+            <h3>Step-by-step<br>rollouts</h3>
+            <p class="failure-methods"><a class="citation-link" href="https://arxiv.org/abs/1912.01603" rel="external nofollow noopener" target="_blank">Dreamer</a>, <a class="citation-link" href="https://arxiv.org/abs/2012.11547" rel="external nofollow noopener" target="_blank">LOMPO</a>, <a class="citation-link" href="https://arxiv.org/abs/2206.04779" rel="external nofollow noopener" target="_blank">OffDV2</a></p>
+            <p>Learn a one-step transition model and imagine trajectories recursively, typically for only 5&ndash;10 steps. Prediction errors accumulate over the horizon.</p>
+          </article>
+          <article class="failure-card">
+            <h3>Pixel-space<br>successor models</h3>
+            <p class="failure-methods"><a class="citation-link" href="https://openreview.net/forum?id=j6H7c3aQyb" rel="external nofollow noopener" target="_blank">TD-Flow</a>, <a class="citation-link" href="https://arxiv.org/abs/2605.15603" rel="external nofollow noopener" target="_blank">UHM</a></p>
+            <p>Sample distant future observations directly, but in pixel space, which may capture information irrelevant for value estimation and control.</p>
+          </article>
+        </div>
+        <div class="prose">
+          <p>
+            In our experiments, successor models trained in pixel space produce <span class="prior-ink">noisy future predictions</span>, while future latent states predicted by LSM remain visually coherent when decoded:
+          </p>
+        </div>
+        <figure class="figure" id="qualitative">
+          <div class="qual-stack">
+            <div class="qual-row">
+              <p class="qual-label">TD-Flow <span class="qual-note">pixel space, samples from the marginal successor distribution</span></p>
+              <a class="fig-link" href="assets/papers/lsm/images/q_tdflow.png">
+                <img class="fig-img" src="assets/papers/lsm/images/q_tdflow.png" width="1801" height="744" loading="lazy" alt="Three initial observations of a robot arm scene, each followed by eight TD-Flow samples of future observations. The samples are noisy and some contain spurious or missing objects.">
+              </a>
+            </div>
+            <div class="qual-row">
+              <p class="qual-label">UHM <span class="qual-note">pixel space, horizons \(h = 10, 20, \dots, 80\)</span></p>
+              <a class="fig-link" href="assets/papers/lsm/images/q_uhm.png">
+                <img class="fig-img" src="assets/papers/lsm/images/q_uhm.png" width="1801" height="745" loading="lazy" alt="The same three initial observations, each followed by UHM predictions at horizons 10 through 80. The predictions become increasingly noisy as the horizon grows.">
+              </a>
+            </div>
+            <div class="qual-row">
+              <p class="qual-label is-ours">LSM (Ours) <span class="qual-note">latent space, horizons \(h = 10, 20, \dots, 80\), decoded for visualization</span></p>
+              <a class="fig-link" href="assets/papers/lsm/images/q_lsm.png">
+                <img class="fig-img" src="assets/papers/lsm/images/q_lsm.png" width="1802" height="745" loading="lazy" alt="The same three initial observations, each followed by decoded LSM latent predictions at horizons 10 through 80. The predictions stay sharp and coherent through horizon 80.">
+              </a>
+            </div>
+          </div>
+          <figcaption class="fig-caption">
+            <strong>Future predictions from different successor models.</strong> The first column shows the initial observation at \(h = 0\). TD-Flow's pixel-space samples are noisy and can contain spurious objects, and UHM's predictions degrade as the horizon increases. LSM's latent predictions, visualized with a decoder trained only to reconstruct observations, remain coherent through \(h = 80\) (env steps). See Fig. 6 in the paper. <span class="tap-hint">Tap to enlarge.</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <hr class="section-sep">
+
+    <section class="section" id="method">
+      <div class="container is-max-desktop">
+        <h2 class="section-heading">Our method: <span class="accent">Latent Successor Models</span></h2>
+        <div class="prose">
+          <p>
+            <strong>Latent Successor Models (LSM)</strong> jointly learn an image encoder, a flow-based generative successor model, and a behavioral cloning policy. The successor model provides supervision about <strong>future outcomes</strong>, while behavioral cloning provides supervision about <strong>actions</strong>. We then sample the learned successor model at different horizons to construct return targets for a critic.
+          </p>
+        </div>
+        <figure class="figure method-figure">
+          <a class="fig-link fig-frame" href="assets/papers/lsm/images/method.png">
+            <img class="fig-img" src="assets/papers/lsm/images/method.png" width="2117" height="741" loading="lazy" alt="Two diagrams. (a) Bootstrapped flow matching: the encoder and LSM predict a future latent at horizon h from the current observation, while a target encoder and target LSM applied to the next observation at horizon h minus 1 provide target velocities at every noise level between 0 and 1. (b) Monte Carlo value estimation: from one encoded observation, LSM is sampled at horizons 1, 2, 3 and so on, and the predicted rewards and Q-values at those future latents are combined into a Monte Carlo return estimate.">
+          </a>
+          <figcaption class="fig-caption">
+            <strong>Key components of LSM.</strong> <em>(a)</em> From an offline dataset of transitions, the agent jointly learns visual representations and a latent successor model by bootstrapping flow velocities at all noise levels. Behavioral cloning is omitted for clarity. <em>(b)</em> Using the learned successor model, we directly sample future states at different horizons and construct a Monte Carlo return estimate for learning the critic, without predicting every intermediate state. <span class="tap-hint">Tap to enlarge.</span>
+          </figcaption>
+        </figure>
+
+        <article class="method-card" id="representation">
+          <div class="method-card-heading">
+            <span class="method-number" aria-hidden="true">1</span>
+            <h3>Learning representations without reward and value predictions</h3>
+          </div>
+          <div class="prose">
+            <p>
+              An image encoder \(f\) maps observations to latent states shared by the successor model and the policy. The successor model predicts future outcomes in this latent space, so its objective also determines which information the encoder should retain. We train the representation with <strong>consistency between future predictions at different horizons</strong>, together with <strong>behavioral cloning</strong>.
+            </p>
+            <p>
+              If the same trainable encoder produced both the inputs and the targets, it could make prediction trivial by mapping distinct observations to the same latent state. Following BYOL, we use an <u>asymmetric target encoder</u> \(\bar f\):
+            </p>
+          </div>
+          <div class="endpoint-grid">
+            <div class="endpoint-card">
+              <p class="endpoint-label">Online encoder \(f\) <span class="chip">inputs</span></p>
+              <div class="endpoint-equation"> $$z = f(o)$$ </div>
+              <p> Encodes the current observation. The online latent \(z\) is the input to the successor model and the policy, and gradients flow through it. </p>
+            </div>
+            <div class="endpoint-card">
+              <p class="endpoint-label">Target encoder \(\bar f\) <span class="chip">targets</span></p>
+              <div class="endpoint-equation"> $$z' = \bar f(o')$$ </div>
+              <p> Encodes the next observation to construct learning targets. It is an exponential moving average of \(f\) and receives no gradients. </p>
+            </div>
+          </div>
+        </article>
+
+        <article class="method-card" id="bootstrapping">
+          <div class="method-card-heading">
+            <span class="method-number" aria-hidden="true">2</span>
+            <h3>Bootstrapping flow velocities at all noise levels</h3>
+          </div>
+          <div class="prose">
+            <p>
+              Different policies induce different successor models, so we need an off-policy objective that learns from transitions collected by the behavior policy. The successor measure at horizon \(h\) satisfies a recursion over horizons:
+            </p>
+          </div>
+          <div class="eq-box">
+            <span class="eq-tag">Horizon-conditioned successor measure</span> $$p^\pi(z_f \mid z, a, h) = \begin{cases} p(z_f \mid z, a), &amp; h = 1, \\ \mathbb{E}_{p(z' \mid z, a),\, \pi(a' \mid z')}\big[ p^\pi(z_f \mid z', a', h - 1) \big], &amp; h = 2, 3, \dots \end{cases}$$
+          </div>
+          <div class="prose">
+            <p>
+              We implement this recursion with a flow velocity field \(v\) conditioned on the horizon: predictions from the <u>next time step</u> at horizon \(h - 1\) supervise predictions at the <u>current time step</u> at horizon \(h\), by bootstrapping the target velocity \(\bar v\) directly at every noise level \(\tau \in [0, 1]\).
+            </p>
+          </div>
+          <div id="losses">
+            <div class="eq-box is-key">
+              <span class="eq-tag">Bootstrapped flow-matching loss</span> $$\mathcal{L}(f, v; h) = \begin{cases} \mathbb{E}_{z^\tau = (1-\tau) z^0 + \tau z'}\Big[ \big\| v(z^\tau \mid \tau, z, a, h) - (z' - z^0) \big\|_2^2 \Big], &amp; h = 1, \\[0.6em] \mathbb{E}_{z^\tau \sim \bar p(z^\tau \mid \tau, z', a', h-1)}\Big[ \big\| v(z^\tau \mid \tau, z, a, h) - \bar v(z^\tau \mid \tau, z', a', h - 1) \big\|_2^2 \Big], &amp; h \ge 2. \end{cases} \tag{1}$$
+              <p class="eq-where"> Here \((o, a, o')\) is a dataset transition, \(a' \sim \pi(a' \mid z')\) is the next action, \(z^0 \sim \mathcal{N}(0, I_d)\), and \(\tau \sim \mathrm{Unif}([0, 1])\). </p>
+            </div>
+          </div>
+          <div class="endpoint-grid">
+            <div class="endpoint-card">
+              <p class="endpoint-label">At \(h = 1\) <span class="chip">next latent</span></p>
+              <div class="endpoint-equation"> $$z^\tau = (1 - \tau)\, z^0 + \tau z'$$ </div>
+              <p> A standard flow-matching loss on the linear interpolation between noise and the target latent \(z'\), with regression target \(z' - z^0\). </p>
+            </div>
+            <div class="endpoint-card">
+              <p class="endpoint-label">At \(h \ge 2\) <span class="chip">bootstrapping</span></p>
+              <div class="endpoint-equation"> $$z^\tau = z^0 + \int_0^\tau \bar v(z^u \mid u, z', a', h - 1)\, du$$ </div>
+              <p> A <em>noisy</em> future latent, obtained by partially integrating the target flow at one shorter horizon, whose target velocity becomes the regression target. </p>
+            </div>
+          </div>
+          <div class="prose">
+            <p>
+              Gradients of the encoder flow only through \(z = f(o)\), not through \(z' = \bar f(o')\), so the encoder cannot reduce the loss by changing both the inputs and the targets. During training we sample horizons uniformly, \(h \sim \mathrm{Unif}(\{1, \dots, H\})\). Minimizing this loss recovers the <strong>horizon-conditioned successor measure</strong> of the policy \(\pi\).
+            </p>
+          </div>
+        </article>
+
+        <article class="method-card is-featured" id="algorithms">
+          <div class="method-card-heading">
+            <span class="method-number" aria-hidden="true">3</span>
+            <h3>Monte Carlo value estimation</h3>
+          </div>
+          <div class="prose">
+            <p>
+              To turn the successor model into return estimates, we sample future latent states <strong>directly at selected horizons</strong> and use their predicted rewards and values, avoiding the compounding errors of repeated one-step rollouts. With a reward predictor \(r(z, a)\) and a critic \(Q(z, a)\), we consider the truncated \(\lambda\)-return with maximum horizon \(H\):
+            </p>
+          </div>
+          <div class="eq-box">
+            <span class="eq-tag">Truncated return</span> $$G^{\lambda, H}(z, a) = r(z, a) + \gamma \sum_{h=1}^{H} (\lambda\gamma)^{h-1} \Big[ (1 - \alpha_h)\, r(z_h, a_h) + \alpha_h\, Q(z_h, a_h) \Big]$$
+            <p class="eq-where"> where \(\alpha_h = 1 - \lambda\) for \(h = 1, \dots, H - 1\) and \(\alpha_H = 1\). </p>
+          </div>
+          <div class="prose">
+            <p>
+              By linearity of expectation, sampling horizons according to the geometric weights and drawing \(z_h\) from the successor model yields a Monte Carlo estimator \(\widehat{G}^{\lambda, H}(z, a)\) <u>without generating every intermediate state</u>.
+            </p>
+          </div>
+          <div class="algo-grid">
+            <div class="algo-card is-vf">
+              <p class="algo-type">Value learning</p>
+              <h4>Critic and reward</h4>
+              <p> The critic regresses onto the Monte Carlo return estimate, and the reward predictor onto dataset rewards:</p> $$\begin{aligned} \mathcal{L}(Q) &amp;= \mathbb{E}\Big[ \big( Q(z, a) - \widehat{G}^{\lambda, H}(z, a) \big)^2 \Big], \\ \mathcal{L}(r) &amp;= \mathbb{E}\Big[ \big( r(z, a) - r \big)^2 \Big]. \end{aligned}$$ <p>Both losses treat \(z = f(o)\) as a constant, so they do not train the image encoder.</p>
+            </div>
+            <div class="algo-card is-ivf">
+              <p class="algo-type">Policy extraction</p>
+              <h4>Rejection sampling</h4>
+              <p> The policy selects the best action among \(N\) candidates sampled from a flow-based behavioral cloning policy \(\pi_\beta\):</p> $$\pi(a \mid z) \overset{d}{=} \operatorname*{arg\,max}_{a_1,\,\dots,\,a_N:\ a_i \sim \pi_\beta(a \mid z)} Q(z, a_i).$$ <p>The BC policy is learned along with the image encoder using the standard flow-matching loss.</p>
+            </div>
+          </div>
+          <details class="toggle" id="algorithm-1">
+            <summary>
+              <i class="fas fa-chevron-right chev" aria-hidden="true"></i>
+              <span><span class="when-closed">Show</span><span class="when-open">Hide</span> Algorithm 1</span>
+            </summary>
+            <div class="toggle-body">
+              <figure class="figure">
+                <div class="algorithm-scroll" role="region" aria-labelledby="algorithm-title" tabindex="0">
+                  <div class="algorithm-panel">
+                    <p class="algorithm-title" id="algorithm-title">
+                      <strong>Algorithm 1</strong>
+                      <span class="algorithm-vf">Latent Successor Models (LSM)</span>
+                    </p>
+                    <p class="algorithm-input">
+                      <strong>Input:</strong> Dataset \(D\), maximum horizon \(H\), discount \(\gamma\), return coefficient \(\lambda\).
+                    </p>
+                    <ol class="algorithm-steps">
+                      <li>
+                        <span class="algorithm-statement">Initialize image encoder \(f_\theta\), successor velocity \(v_\phi\), reward predictor \(r_\nu\), critic \(Q_\mu\), and flow BC velocity \(v^\beta_\xi\).</span>
+                      </li>
+                      <li>
+                        <span class="algorithm-statement">Initialize target parameters \(\bar\theta \leftarrow \theta\), \(\bar\phi \leftarrow \phi\), and \(\bar\mu \leftarrow \mu\).</span>
+                      </li>
+                      <li><span class="algorithm-statement"><strong>for each training iteration do</strong></span></li>
+                      <li class="algorithm-nested">
+                        <span class="algorithm-statement">Sample a batch \(\{(o, a, r, o')\} \sim D\).</span>
+                      </li>
+                      <li class="algorithm-nested">
+                        <span class="algorithm-statement">Encode latent \(z = f_\theta(o)\) and target latent \(z' = f_{\bar\theta}(o')\).</span>
+                      </li>
+                      <li class="algorithm-nested">
+                        <span class="algorithm-statement">Sample prediction horizons \(h \sim \mathrm{Unif}(\{1, \dots, H\})\).</span>
+                      </li>
+                      <li class="algorithm-nested">
+                        <span class="algorithm-statement">Update \(\theta\) and \(\phi\) using \(\mathcal{L}(f_\theta, v_\phi; h)\) with targets \(f_{\bar\theta}\) and \(v_{\bar\phi}\).</span>
+                        <span class="algorithm-comment">Learn the encoder and the successor model</span>
+                      </li>
+                      <li class="algorithm-nested">
+                        <span class="algorithm-statement">Update \(\theta\) and \(\xi\) using the flow-matching loss \(\mathcal{L}(f_\theta, v^\beta_\xi)\).</span>
+                        <span class="algorithm-comment">Learn the encoder and the flow BC policy</span>
+                      </li>
+                      <li class="algorithm-nested">
+                        <span class="algorithm-statement">Construct MC return targets \(\widehat{G}^{\lambda, H}(z, a)\) using \(v_\phi\), \(r_\nu\), \(Q_{\bar\mu}\), and \(\pi\).</span>
+                      </li>
+                      <li class="algorithm-nested">
+                        <span class="algorithm-statement">Update \(\mu\) using \(\mathcal{L}(Q_\mu)\), treating \(z\) and the targets as constants.</span>
+                        <span class="algorithm-comment">Learn the critic</span>
+                      </li>
+                      <li class="algorithm-nested">
+                        <span class="algorithm-statement">Update \(\nu\) using \(\mathcal{L}(r_\nu)\), treating \(z\) as constant.</span>
+                        <span class="algorithm-comment">Learn the reward predictor</span>
+                      </li>
+                      <li class="algorithm-nested">
+                        <span class="algorithm-statement">Update \(\bar\theta\), \(\bar\phi\), and \(\bar\mu\) using exponential moving averages.</span>
+                        <span class="algorithm-comment">Update the target parameters</span>
+                      </li>
+                      <li><span class="algorithm-statement"><strong>end for</strong></span></li>
+                    </ol>
+                  </div>
+                </div>
+                <p class="scroll-hint" aria-hidden="true"><i class="fas fa-arrows-left-right"></i> Swipe to see the full algorithm</p>
+                <figcaption class="fig-caption">
+                  <strong>Algorithm 1:</strong> Line 7 uses the bootstrapped flow-matching loss in <a href="#losses">Eq. (1)</a>. Only lines 7&ndash;8 update the image encoder.
+                </figcaption>
+              </figure>
+            </div>
+          </details>
+        </article>
+      </div>
+    </section>
+
+    <hr class="section-sep">
+
+    <section class="section is-alt" id="Experiments">
+      <div class="container is-max-widescreen experiments-container">
+        <h2 class="section-heading">Experiments</h2>
+        <div class="prose">
+          <p>
+            We evaluate LSM as a visual offline RL method on <strong>38 tasks across three benchmarks</strong>: 25 single-task variants from Visual <a href="https://seohong.me/projects/ogbench/" rel="external nofollow noopener" target="_blank">OGBench</a>, the 10 MMBench2 tasks held out from its world model pretraining set, and 3 tasks from Visual <a href="https://robomimic.github.io/" rel="external nofollow noopener" target="_blank">Robomimic</a> using the <u>multi-human</u> datasets. Unless otherwise mentioned, we report the mean and standard deviation across 4 random seeds.
+          </p>
+        </div>
+        <div class="benchmark-gallery is-three" aria-label="Benchmark example tasks">
+          <div class="benchmark-group" role="group" aria-labelledby="ogbench-frames-title">
+            <h3 id="ogbench-frames-title">Visual OGBench <span class="has-text-weight-normal">(25 tasks)</span></h3>
+            <div class="benchmark-grid">
+              <figure class="benchmark-card">
+                <img class="benchmark-img" src="assets/papers/lsm/images/benchmarks/ogbench-cube-double.jpg" width="512" height="512" loading="lazy" alt="Visual OGBench cube task: a robot arm above a table with a red cube and a blue cube.">
+                <figcaption>visual-cube</figcaption>
+              </figure>
+              <figure class="benchmark-card">
+                <img class="benchmark-img" src="assets/papers/lsm/images/benchmarks/ogbench-scene.jpg" width="512" height="512" loading="lazy" alt="Visual OGBench scene task: a robot arm with a drawer, a window, a cube and two buttons.">
+                <figcaption>visual-scene</figcaption>
+              </figure>
+              <figure class="benchmark-card">
+                <img class="benchmark-img" src="assets/papers/lsm/images/benchmarks/ogbench-puzzle-3x3.jpg" width="512" height="512" loading="lazy" alt="Visual OGBench puzzle task: a robot arm above a 3 by 3 grid of colored buttons.">
+                <figcaption>visual-puzzle</figcaption>
+              </figure>
+            </div>
+          </div>
+          <div class="benchmark-group" role="group" aria-labelledby="mmbench-frames-title">
+            <h3 id="mmbench-frames-title">MMBench2 <span class="has-text-weight-normal">(10 tasks)</span></h3>
+            <div class="benchmark-grid">
+              <!-- TODO: confirm the captions of the two pygame frames below. -->
+              <figure class="benchmark-card">
+                <img class="benchmark-img" src="assets/papers/lsm/images/benchmarks/mmbench2-ms-push-banana.jpg" width="512" height="512" loading="lazy" alt="MMBench2 ManiSkill task: a robot arm on a wooden table with a banana and a red and white target.">
+                <figcaption>maniskill</figcaption>
+              </figure>
+              <figure class="benchmark-card">
+                <img class="benchmark-img" src="assets/papers/lsm/images/benchmarks/mmbench2-pygame-point-maze.jpg" width="512" height="512" loading="lazy" alt="MMBench2 2D game: an orange point moving through a dark maze toward a green goal.">
+                <figcaption>pygame</figcaption>
+              </figure>
+              <figure class="benchmark-card">
+                <img class="benchmark-img" src="assets/papers/lsm/images/benchmarks/mmbench2-pygame-foraging.jpg" width="512" height="512" loading="lazy" alt="MMBench2 2D game: a character on a green field with a house and scattered crates.">
+                <figcaption>pygame</figcaption>
+              </figure>
+            </div>
+          </div>
+          <div class="benchmark-group" role="group" aria-labelledby="robomimic-frames-title">
+            <h3 id="robomimic-frames-title">Visual Robomimic <span class="has-text-weight-normal">(3 tasks)</span></h3>
+            <div class="benchmark-grid">
+              <figure class="benchmark-card">
+                <img class="benchmark-img" src="assets/papers/lsm/images/benchmarks/robomimic-lift.jpg" width="512" height="512" loading="lazy" alt="Visual Robomimic lift: a robot gripper above a small red cube on a white table.">
+                <figcaption>visual-lift</figcaption>
+              </figure>
+              <figure class="benchmark-card">
+                <img class="benchmark-img" src="assets/papers/lsm/images/benchmarks/robomimic-can.jpg" width="512" height="512" loading="lazy" alt="Visual Robomimic can: a robot arm moving a can between two wooden bins.">
+                <figcaption>visual-can</figcaption>
+              </figure>
+              <figure class="benchmark-card">
+                <img class="benchmark-img" src="assets/papers/lsm/images/benchmarks/robomimic-square.jpg" width="512" height="512" loading="lazy" alt="Visual Robomimic square: a robot gripper holding a square nut above two pegs.">
+                <figcaption>visual-square</figcaption>
+              </figure>
+            </div>
+          </div>
+        </div>
+        <p class="scroll-hint" aria-hidden="true"><i class="fas fa-arrows-left-right"></i> Swipe to see all example tasks</p>
+
+        <div class="result-block" id="long-horizon">
+          <h3 class="result-title">LSM improves long-horizon future prediction and value estimation</h3>
+          <p class="mb-5">
+            On <span class="env">visual-cube-double-task3</span> and <span class="env">visual-scene-task3</span>, we compare direct sampling from LSM at a specified horizon against autoregressive rollouts from LSM and from a separately trained one-step transition model that uses the same visual encoder. Ground truth comes from 100 real trajectories collected under LSM's policy.
+          </p>
+          <figure class="figure is-medium">
+            <a class="fig-link fig-frame" href="assets/papers/lsm/images/prediction_value_error.png">
+              <img class="fig-img" src="assets/papers/lsm/images/prediction_value_error.png" width="2238" height="929" loading="lazy" alt="Two line plots. Left: latent squared MMD versus horizon from 20 to 200 env steps. The one-step model is lowest at short horizons, LSM with direct sampling is lowest from about 80 steps on and stays flat near 0.05, and LSM with autoregressive rollouts rises to about 0.10. Right: value estimate MSE versus maximum horizon. LSM with direct sampling stays lowest and flat, the one-step model is flat near 3.5 times 10 to the 5, and LSM with autoregressive rollouts grows steadily with the horizon.">
+            </a>
+            <figcaption class="fig-caption">
+              <strong>Direct sampling from LSM achieves the lowest errors at longer horizons.</strong>
+              <em>(Left)</em> Future prediction error, measured by the squared maximum mean discrepancy (&darr;) against ground-truth distributions at different horizons. The one-step model is more accurate at short horizons, while direct predictions from LSM become more accurate at horizons of 80 steps and above and remain relatively stable beyond \(h = 100\). <em>(Right)</em> Value estimation error, measured by the mean squared error (&darr;) against the ground-truth value for different maximum horizons \(H\) in the \(\lambda\)-return estimate. <span class="tap-hint">Tap to enlarge.</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="result-block" id="representations">
+          <h3 class="result-title">LSM learns good visual representations for value estimation and control</h3>
+          <p class="mb-5">
+            We compare against four alternative objectives for training the image encoder: reconstruction, contrastive learning (SimCLR), one-step latent prediction (one-step BYOL), and bisimulation. For each, we learn latent successor models and policies on top of the representation without propagating their gradients into the encoder.
+          </p>
+          <figure class="figure is-medium">
+            <a class="fig-link fig-frame" href="assets/papers/lsm/images/representation_comparison.png">
+              <img class="fig-img" src="assets/papers/lsm/images/representation_comparison.png" width="2235" height="697" loading="lazy" alt="Two bar charts comparing LSM, one-step BYOL, reconstruction, SimCLR and bisimulation. Left: value estimate MSE on a log scale, where LSM is lowest at about 10 to the 5 and one-step BYOL and bisimulation are highest, above 10 to the 6. Right: success rate, where LSM reaches about 65 percent and all alternatives stay below 5 percent.">
+            </a>
+            <figcaption class="fig-caption">
+              <strong>LSM achieves the lowest value estimation error and the highest success rate.</strong>
+              <em>(Left)</em> MSE (&darr;) of \(\lambda\)-return estimates against ground-truth values. <em>(Right)</em> Success rate (&uarr;) of policies learned on top of each representation. Reconstruction, SimCLR, and one-step BYOL all perform worse, and one-step BYOL and bisimulation exhibit substantially larger errors due to representation collapse. <span class="tap-hint">Tap to enlarge.</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="result-block" id="offline-rl">
+          <h3 class="result-title">LSM outperforms prior offline RL methods on visual benchmarks</h3>
+          <p class="mb-5">
+            We compare against representative model-free methods (BC, IQL, ReBRAC, IFQL, FQL, QC, and QC-IFQL) and model-based methods that use either a one-step model (LOMPO, OffDV2) or a successor model (PTD-Flow, LUHM).
+          </p>
+          <div id="full-results">
+            <div class="table-toolbar">
+              <div class="toolbar-group">
+                <div class="size-switch" role="group" aria-label="Benchmark">
+                  <button type="button" data-bench="ogbench" aria-pressed="true">Visual OGBench</button>
+                  <button type="button" data-bench="mmbench2" aria-pressed="false">MMBench2</button>
+                  <button type="button" data-bench="robomimic" aria-pressed="false">Visual Robomimic</button>
+                </div>
+                <label class="row-toggle" id="task-rows-label">
+                  <input type="checkbox" id="toggle-task-rows">
+                  <span id="task-rows-text">Show all 25 tasks</span>
+                </label>
+              </div>
+              <p class="table-legend"><span class="swatch" aria-hidden="true"></span>nonzero mean at or above 95% of the best in its row</p>
+            </div>
+            <p class="results-caption" id="results-caption" aria-live="polite">Success rate on Visual OGBench, mean ± std over 4 seeds.</p>
+            <div class="table-card is-summary" id="results-card" role="region" aria-labelledby="results-caption" tabindex="0">
+              <table class="data-table results-table" id="results-table" aria-labelledby="results-caption"></table>
+            </div>
+            <p class="scroll-hint" aria-hidden="true"><i class="fas fa-arrows-left-right"></i> Swipe to see all methods</p>
+            <noscript><p class="table-notes">Enable JavaScript to browse the result tables, or see Tables 1&ndash;4 in the paper.</p></noscript>
+          </div>
+          <div class="prose result-takeaways">
+            <p>
+              On Visual OGBench, LSM performs best in <strong>four of five domains</strong>, with particularly large gains on long-horizon manipulation tasks. On <span class="env">visual-puzzle-4x4</span>, all model-based methods including LSM fail to make progress. On MMBench2, LSM achieves the highest mean scores on <span class="env">og-point</span> and <span class="env">pygame</span>, while trailing the strongest baselines on <span class="env">dmcontrol</span> and <span class="env">maniskill</span>. On Visual Robomimic, LSM matches the best performance on <span class="env">visual-lift</span> and <span class="env">visual-can</span> and achieves the highest mean success rate on the most challenging task, <span class="env">visual-square</span>.
+            </p>
+          </div>
+        </div>
+
+        <div class="result-block" id="ablations">
+          <h3 class="result-title">Key design decisions in LSM</h3>
+          <div class="study-grid is-three breakout">
+            <article class="study">
+              <h4>Encoder gradients and the target encoder</h4>
+              <figure class="figure">
+                <a class="fig-link fig-frame" href="assets/papers/lsm/images/ablation_encoder.png">
+                  <img class="fig-img" src="assets/papers/lsm/images/ablation_encoder.png" width="1111" height="748" loading="lazy" alt="Success rate over 0.5 million gradient steps. LSM rises to about 53 percent. Removing the target encoder ends near 17 percent, and removing successor-model or behavioral-cloning gradients to the encoder stays near zero.">
+                </a>
+                <figcaption class="fig-caption"> Stopping gradients from either the behavioral cloning or the successor modeling objective to the image encoder substantially reduces performance, as does removing the target image encoder. </figcaption>
+              </figure>
+            </article>
+            <article class="study">
+              <h4>Successor model architecture</h4>
+              <figure class="figure">
+                <a class="fig-link fig-frame" href="assets/papers/lsm/images/ablation_architecture.png">
+                  <img class="fig-img" src="assets/papers/lsm/images/ablation_architecture.png" width="1105" height="700" loading="lazy" alt="Success rate over 0.5 million gradient steps. LSM rises to about 53 percent, while the MLP variant stays near zero.">
+                </a>
+                <figcaption class="fig-caption"> LSM uses a residual block with adaptive layer normalization for its successor model. Replacing it with an MLP backbone keeps success near 0% throughout training. </figcaption>
+              </figure>
+            </article>
+            <article class="study">
+              <h4>Components that differ from LUHM</h4>
+              <figure class="figure">
+                <a class="fig-link fig-frame" href="assets/papers/lsm/images/ablation_components.png">
+                  <img class="fig-img" src="assets/papers/lsm/images/ablation_components.png" width="1126" height="826" loading="lazy" alt="Bar chart of success rate: LSM about 65 percent, coupled CFM objective about 53 percent, nu-return estimator about 64 percent, deterministic actor about 2 percent.">
+                </a>
+                <figcaption class="fig-caption"> LSM benefits from the bootstrapped flow-matching loss (65 vs. 53 with LUHM's coupled CFM objective) and most from rejection sampling (65 vs. 2 with a deterministic actor), while the choice of return estimator has little effect. </figcaption>
+              </figure>
+            </article>
+          </div>
+          <details class="toggle" id="hyperparameters">
+            <summary>
+              <i class="fas fa-chevron-right chev" aria-hidden="true"></i>
+              <span><span class="when-closed">Show</span><span class="when-open">Hide</span> hyperparameter sensitivity</span>
+            </summary>
+            <div class="toggle-body">
+              <figure class="figure is-narrow">
+                <a class="fig-link fig-frame" href="assets/papers/lsm/images/hyperparameters.png">
+                  <img class="fig-img" src="assets/papers/lsm/images/hyperparameters.png" width="1357" height="2290" loading="lazy" alt="Five rows of bar charts, each with panels for Visual OGBench, MMBench2 and Visual Robomimic, varying the discount factor, the final maximum horizon, the final lambda-return coefficient, and the number of candidate actions during training and evaluation.">
+                </a>
+                <figcaption class="fig-caption">
+                  <strong>Sensitivity of LSM to different hyperparameters.</strong> We vary <em>(a)</em> the discount factor \(\gamma\), <em>(b)</em> the final maximum horizon \(H_{\text{final}}\), <em>(c)</em> the final \(\lambda\)-return coefficient \(\lambda_{\text{final}}\), and the number of candidate actions during <em>(d)</em> training and <em>(e)</em> evaluation, holding all other hyperparameters at their defaults. We select \(\gamma\) and \(H_{\text{final}}\) separately for each benchmark and share the remaining values across all three. <span class="tap-hint">Tap to enlarge.</span>
+                </figcaption>
+              </figure>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <hr class="section-sep">
+
+    <section class="section" id="bibtex">
+      <div class="container is-max-desktop">
+        <h2 class="section-heading">BibTeX</h2>
+        <div class="bibtex-card">
+          <div class="bibtex-bar">
+            <span class="bibtex-label">bibtex</span>
+            <button class="copy-btn" type="button" id="copy-bibtex">
+              <i class="far fa-copy" aria-hidden="true"></i><span class="copy-label">Copy</span>
+            </button>
+          </div>
+          <pre class="bibtex-code"><code id="bibtex-text">@inproceedings{zheng2027latent,
+  title={Latent Successor Models},
+  author={Zheng, Chongyi and Park, Kwanyoung and Levine, Sergey and Eysenbach, Benjamin},
+  booktitle={International Conference on Learning Representations},
+  year={2027},
+}</code></pre>
+        </div>
+        <p class="sr-only" id="copy-status" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>
+      This website is licensed under a <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="external nofollow noopener" target="_blank">CC BY-SA 4.0 License</a>. Template adapted from <a href="https://chongyi-zheng.github.io/value-forcing/" rel="external nofollow noopener" target="_blank">Value Forcing</a>, <a href="https://advantage-guidance.github.io/" rel="external nofollow noopener" target="_blank">Advantage Guidance</a> and <a href="https://pd-perry.github.io/value-flows/" rel="external nofollow noopener" target="_blank">Value Flows</a>, all based on <a href="https://nerfies.github.io/" rel="external nofollow noopener" target="_blank">Nerfies</a>.
+    </p>
+  </footer>
+
+  <script>
+(function () {
+  "use strict";
+
+  /* ---------- Math ---------- */
+
+  // Keep inline math glued to adjacent punctuation so lines never break between them.
+  function glueMathPunctuation() {
+    var nodes = document.querySelectorAll(".katex");
+    for (var i = 0; i < nodes.length; i++) {
+      var wrap = nodes[i].parentNode;
+      if (wrap.tagName !== "SPAN" || wrap.className) continue;
+      var prev = wrap.previousSibling;
+      var next = wrap.nextSibling;
+      var open = prev && prev.nodeType === 3 && /\($/.test(prev.nodeValue);
+      var tail = next && next.nodeType === 3 ? next.nodeValue.match(/^([.,;:)]+|-[A-Za-z]+[.,;:)]*)/) : null;
+      if (!open && !tail) continue;
+      wrap.className = "nobr";
+      if (open) {
+        prev.nodeValue = prev.nodeValue.slice(0, -1);
+        wrap.insertBefore(document.createTextNode("("), wrap.firstChild);
+      }
+      if (tail) {
+        next.nodeValue = next.nodeValue.slice(tail[0].length);
+        wrap.appendChild(document.createTextNode(tail[0]));
+      }
+    }
+  }
+
+  // Shrink display equations (down to 70%) so they fit their container before scrolling.
+  function fitDisplayMath(root) {
+    var blocks = root.querySelectorAll(".katex-display");
+    for (var i = 0; i < blocks.length; i++) {
+      var block = blocks[i];
+      var inner = block.firstElementChild;
+      if (!inner || !block.clientWidth) continue;
+      inner.style.fontSize = "";
+      inner.style.minWidth = "0";
+      var natural = inner.getBoundingClientRect().width;
+      inner.style.minWidth = "";
+      var scale = (block.clientWidth - 8) / natural;
+      if (scale < 1) {
+        var size = parseFloat(window.getComputedStyle(inner).fontSize);
+        inner.style.fontSize = size * Math.max(scale, 0.7) + "px";
+      }
+    }
+  }
+
+  function renderMath() {
+    if (typeof window.renderMathInElement !== "function") return;
+    window.renderMathInElement(document.body, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "\\(", right: "\\)", display: false }
+      ],
+      throwOnError: false
+    });
+    glueMathPunctuation();
+    fitDisplayMath(document);
+  }
+
+  function watchMathLayout() {
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { fitDisplayMath(document); });
+    }
+    var toggles = document.querySelectorAll("details.toggle");
+    for (var i = 0; i < toggles.length; i++) {
+      toggles[i].addEventListener("toggle", function () {
+        if (this.open) fitDisplayMath(this);
+      });
+    }
+    var timer = null;
+    window.addEventListener("resize", function () {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(function () { fitDisplayMath(document); }, 150);
+    });
+  }
+
+  /* ---------- Results table ---------- */
+
+  // Values are "mean±std" strings transcribed from Tables 1-4 of the paper.
+  var RESULTS = {
+    "ogbench":{"label":"Visual OGBench","count":25,"metric":"Success rate (%)","methods":["IQL","ReBRAC","IFQL","FQL","QC","LOMPO","OffDV2","PTD-Flow","LUHM","LSM"],"groups":[["Model-free",5],
+        ["Model-based · one-step model",2],
+        ["Model-based · successor model",3]],"domains":[
+      {"name":"visual-cube-single","avg":["65±4","74±1","36±5","62±4","78±2","0±0","0±0","9±5","61±5","82±1"],"tasks":[
+        ["task 1","73±7","84±4","44±6","67±3","88±5","0±0","0±0","0±0","78±2","88±3"],
+        ["task 2","57±6","71±6","29±9","70±4","80±5","0±0","0±0","1±1","55±9","87±4"],
+        ["task 3","79±4","85±1","59±10","68±13","90±4","0±0","0±0","44±28","90±2","95±2"],
+        ["task 4","62±18","69±4","27±7","51±11","68±5","0±0","0±0","0±0","46±2","75±5"],
+        ["task 5","54±4","62±4","22±4","57±8","62±6","0±0","0±0","0±0","35±17","65±2"]]},
+      {"name":"visual-cube-double","avg":["13±1","4±3","2±1","5±3","3±1","0±0","0±0","0±0","13±1","54±5"],"tasks":[
+        ["task 1","25±7","5±3","6±2","15±12","6±2","0±0","1±1","0±0","51±1","87±7"],
+        ["task 2","4±1","1±0","0±0","0±0","2±2","0±0","0±0","0±0","0±0","34±16"],
+        ["task 3","13±4","4±3","1±1","2±2","2±1","0±0","0±0","0±0","1±1","53±19"],
+        ["task 4","1±1","0±0","0±1","0±0","0±1","0±0","0±0","0±0","1±1","22±13"],
+        ["task 5","21±3","10±14","2±1","4±2","4±1","0±0","0±0","0±0","10±4","76±7"]]},
+      {"name":"visual-scene","avg":["18±8","33±4","21±2","41±2","57±2","2±1","4±2","4±3","22±1","88±6"],"tasks":[
+        ["task 1","69±40","97±2","88±4","99±1","100±0","7±5","9±6","19±17","56±2","100±0"],
+        ["task 2","0±0","65±16","0±1","88±5","96±3","5±6","9±5","0±0","44±4","100±1"],
+        ["task 3","17±2","4±3","15±6","19±5","89±9","0±0","0±0","0±0","9±3","76±14"],
+        ["task 4","1±0","0±1","0±0","1±1","1±1","0±0","0±0","0±0","1±1","91±8"],
+        ["task 5","0±0","0±0","0±0","0±0","0±0","0±0","0±0","0±0","0±0","72±16"]]},
+      {"name":"visual-puzzle-3x3","avg":["2±3","19±1","21±1","22±1","20±0","3±2","2±1","0±0","1±1","30±11"],"tasks":[
+        ["task 1","7±12","90±4","100±1","97±1","100±0","13±9","9±5","0±0","4±4","56±31"],
+        ["task 2","0±0","0±0","0±0","0±0","0±0","0±0","0±0","0±0","0±0","84±25"],
+        ["task 3","0±1","2±1","1±1","1±0","0±0","0±0","0±0","0±0","0±0","11±17"],
+        ["task 4","0±0","1±1","1±0","6±2","0±0","0±0","0±0","0±0","0±0","0±1"],
+        ["task 5","1±1","0±1","1±2","7±3","0±0","0±0","0±0","0±0","0±0","1±2"]]},
+      {"name":"visual-puzzle-4x4","avg":["0±0","13±1","4±5","10±1","20±2","0±0","1±0","0±0","0±0","0±0"],"tasks":[
+        ["task 1","0±0","22±5","11±19","28±5","57±7","0±0","2±1","0±0","0±0","0±0"],
+        ["task 2","0±0","9±2","0±1","1±0","2±1","0±0","1±0","0±0","0±0","0±0"],
+        ["task 3","0±0","15±2","2±3","14±3","31±11","0±0","1±1","0±0","0±0","0±0"],
+        ["task 4","0±0","10±1","4±4","7±2","8±8","0±0","0±1","0±0","0±0","0±1"],
+        ["task 5","0±0","10±1","0±0","1±0","1±1","0±0","1±1","0±0","0±0","0±1"]]}]},
+    "mmbench2":{"label":"MMBench2","count":10,"metric":"Normalized score (0–100)","methods":["IQL","ReBRAC","IFQL","FQL","QC","LOMPO","OffDV2","PTD-Flow","LUHM","LSM"],"groups":[["Model-free",5],
+        ["Model-based · one-step model",2],
+        ["Model-based · successor model",3]],"domains":[
+      {"name":"dmcontrol","avg":["19±2","39±2","17±2","53±1","22±2","14±4","44±12","14±1","24±3","36±3"],"tasks":[
+        ["cup-catch-var1","13±2","47±6","11±1","71±1","22±4","4±3","45±26","9±1","21±4","40±12"],
+        ["finger-turn-easy-var1","24±5","32±4","23±4","35±3","23±2","24±9","43±1","19±1","27±1","31±5"]]},
+      {"name":"maniskill","avg":["5±2","8±3","11±4","3±2","3±2","23±3","0±0","5±1","6±0","4±3"],"tasks":[
+        ["ms-push-banana","5±2","8±3","11±4","3±2","3±2","23±3","0±0","5±1","6±0","4±3"]]},
+      {"name":"og-point","avg":["7±4","15±2","10±3","30±4","6±2","0±0","1±0","9±8","0±1","37±6"],"tasks":[
+        ["og-point-var1","8±5","17±2","11±3","32±6","7±2","0±0","1±0","10±14","1±1","36±7"],
+        ["og-point-var2","7±4","14±3","9±3","28±5","6±2","0±0","1±0","7±10","0±0","38±7"]]},
+      {"name":"pygame","avg":["41±2","50±5","47±1","58±1","50±1","31±3","43±1","35±5","58±1","64±1"],"tasks":[
+        ["pygame-point-maze-var4","10±6","25±14","26±7","45±4","16±1","2±3","5±1","17±24","45±1","56±7"],
+        ["pygame-reacher-easy","11±2","11±1","10±1","12±2","9±1","5±1","28±4","12±10","31±1","26±3"],
+        ["pygame-dungeon-explorer1","43±2","57±4","46±3","65±5","64±1","27±8","28±7","68±3","67±7","75±6"],
+        ["pygame-foraging","65±0","65±2","65±1","76±1","68±1","44±8","52±3","69±2","69±1","77±0"],
+        ["pygame-whirlpool","74±7","89±8","86±4","91±1","92±3","79±18","99±1","13±5","76±1","84±3"]]}]},
+    "robomimic":{"label":"Visual Robomimic","count":3,"metric":"Success rate (%)","methods":["BC","QC","QC-IFQL","LOMPO","OffDV2","PTD-Flow","LUHM","LSM"],"groups":[["Model-free",3],
+        ["Model-based · one-step model",2],
+        ["Model-based · successor model",3]],"tasks":[
+        ["visual-lift","100±0","100±0","100±0","27±42","51±19","100±0","99±1","100±0"],
+        ["visual-can","97±3","97±3","92±3","0±0","0±0","89±1","86±6","97±1"],
+        ["visual-square","68±21","55±13","55±10","0±0","0±0","52±12","44±1","72±8"]]}};
+
+  function mean(value) {
+    return parseInt(value.split("±")[0], 10);
+  }
+
+  function groupStarts(groups) {
+    var starts = [];
+    var at = 0;
+    for (var i = 0; i < groups.length; i++) {
+      if (i > 0) starts.push(at);
+      at += groups[i][1];
+    }
+    return starts;
+  }
+
+  function rowHtml(label, values, rowClass, starts) {
+    var best = 0;
+    for (var i = 0; i < values.length; i++) best = Math.max(best, mean(values[i]));
+    var cells = [];
+    for (var j = 0; j < values.length; j++) {
+      var parts = values[j].split("±");
+      var classes = [];
+      var m = mean(values[j]);
+      if (m > 0 && m >= 0.95 * best) classes.push("hl");
+      if (starts.indexOf(j) !== -1) classes.push("grp-start");
+      if (j === values.length - 1) classes.push("col-ours");
+      cells.push("<td" + (classes.length ? ' class="' + classes.join(" ") + '"' : "") + ">" +
+        parts[0] + '<span class="std">±' + parts[1] + "</span></td>");
+    }
+    return '<tr class="' + rowClass + '"><th scope="row" class="task-cell">' + label + "</th>" + cells.join("") + "</tr>";
+  }
+
+  function renderResults(key) {
+    var bench = RESULTS[key];
+    var table = document.getElementById("results-table");
+    var starts = groupStarts(bench.groups);
+    var html = [];
+
+    html.push('<thead><tr><td class="task-cell" aria-hidden="true"></td>');
+    for (var g = 0; g < bench.groups.length; g++) {
+      html.push('<th scope="colgroup" colspan="' + bench.groups[g][1] + '" class="grp' + (g ? " grp-start" : "") + '">' + bench.groups[g][0] + "</th>");
+    }
+    html.push('</tr><tr><th scope="col" class="task-cell">' + "Task" + "</th>");
+    for (var c = 0; c < bench.methods.length; c++) {
+      var ours = c === bench.methods.length - 1;
+      var cls = [];
+      if (starts.indexOf(c) !== -1) cls.push("grp-start");
+      if (ours) cls.push("col-ours");
+      html.push('<th scope="col"' + (cls.length ? ' class="' + cls.join(" ") + '"' : "") + ">" + bench.methods[c] + (ours ? " (Ours)" : "") + "</th>");
+    }
+    html.push("</tr></thead>");
+
+    if (bench.domains) {
+      for (var d = 0; d < bench.domains.length; d++) {
+        var domain = bench.domains[d];
+        html.push('<tbody><tr class="domain-row"><th colspan="' + (bench.methods.length + 1) + '" scope="rowgroup"><span>' + domain.name + "</span></th></tr>");
+        for (var t = 0; t < domain.tasks.length; t++) {
+          html.push(rowHtml(domain.tasks[t][0], domain.tasks[t].slice(1), "task-row", starts));
+        }
+        html.push(rowHtml('<span class="avg-domain">' + domain.name + " </span>average", domain.avg, "is-avg", starts));
+        html.push("</tbody>");
+      }
+    } else {
+      html.push("<tbody>");
+      for (var r = 0; r < bench.tasks.length; r++) {
+        html.push(rowHtml(bench.tasks[r][0], bench.tasks[r].slice(1), "flat-row", starts));
+      }
+      html.push("</tbody>");
+    }
+
+    table.innerHTML = html.join("");
+    table.classList.toggle("is-robomimic", !bench.domains);
+    document.getElementById("results-caption").textContent =
+      bench.metric + " on " + bench.label + " (" + bench.count + " tasks), mean ± std over 4 seeds.";
+    document.getElementById("task-rows-label").hidden = !bench.domains;
+    document.getElementById("task-rows-text").textContent = "Show all " + bench.count + " tasks";
+  }
+
+  function initResults() {
+    var root = document.getElementById("full-results");
+    if (!root) return;
+    var buttons = root.querySelectorAll(".size-switch button");
+    var card = document.getElementById("results-card");
+    var toggle = document.getElementById("toggle-task-rows");
+
+    function select(button) {
+      for (var i = 0; i < buttons.length; i++) {
+        buttons[i].setAttribute("aria-pressed", buttons[i] === button ? "true" : "false");
+      }
+      renderResults(button.getAttribute("data-bench"));
+    }
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].addEventListener("click", function () { select(this); });
+    }
+    function syncRows() {
+      card.classList.toggle("is-summary", !toggle.checked);
+    }
+    toggle.addEventListener("change", syncRows);
+    syncRows();
+    select(buttons[0]);
+  }
+
+  /* ---------- BibTeX copy button ---------- */
+
+  function initCopy() {
+    var button = document.getElementById("copy-bibtex");
+    var text = document.getElementById("bibtex-text");
+    var status = document.getElementById("copy-status");
+    if (!button || !text) return;
+    var label = button.querySelector(".copy-label");
+    var timer = null;
+
+    function report(ok) {
+      label.textContent = ok ? "Copied" : "Selected";
+      button.classList.toggle("is-copied", ok);
+      if (status) status.textContent = ok ? "BibTeX copied to the clipboard." : "Copying failed; the BibTeX text is selected.";
+      window.clearTimeout(timer);
+      timer = window.setTimeout(function () {
+        label.textContent = "Copy";
+        button.classList.remove("is-copied");
+      }, 2000);
+    }
+    function selectText() {
+      var range = document.createRange();
+      var selection = window.getSelection();
+      range.selectNodeContents(text);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+    function fallback() {
+      var ok = false;
+      selectText();
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      report(ok);
+    }
+    button.addEventListener("click", function () {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text.textContent).then(function () { report(true); }, fallback);
+      } else {
+        fallback();
+      }
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    renderMath();
+    watchMathLayout();
+    initResults();
+    initCopy();
+  });
+})();
+  </script>
+</body>
+</html>
