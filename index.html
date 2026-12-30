@@ -1653,6 +1653,12 @@ sub {
   border-radius: 8px;
 }
 
+/* Underline that also runs beneath inline math (text-decoration skips KaTeX's inline-blocks). */
+u.has-math {
+  text-decoration: none;
+  border-bottom: .065em solid currentColor;
+}
+
 /* KaTeX keeps an absolutely positioned MathML copy of every formula. Anchor it
    to the formula so copies inside horizontal scrollers (the algorithm box)
    cannot widen the page on small screens. */
@@ -1900,7 +1906,7 @@ sub {
           </div>
           <div class="prose">
             <p>
-              We implement this recursion with a flow velocity field \(v\) conditioned on the horizon: predictions from the <u>next time step</u> at horizon \(h - 1\) supervise predictions at the <u>current time step</u> at horizon \(h\), by bootstrapping the target velocity \(\bar v\) directly at every noise level \(\tau \in [0, 1]\).
+              We implement this recursion with a flow velocity field \(v\) conditioned on the horizon: predictions from the <u class="has-math">next time step at horizon \(h - 1\)</u> supervise predictions at the <u class="has-math">current time step at horizon \(h\)</u>, by bootstrapping the target velocity \(\bar v\) directly at every noise level \(\tau \in [0, 1]\).
             </p>
           </div>
           <div id="losses">
