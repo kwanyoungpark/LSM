@@ -1653,6 +1653,135 @@ sub {
   border-radius: 8px;
 }
 
+.benchmark-credit {
+  margin-top: .6rem;
+  color: var(--muted);
+  font-size: .82rem;
+  text-align: center;
+}
+
+/* Challenge callout at the top of each method card */
+.challenge {
+  margin: 0 0 .95rem;
+  padding: .6rem .9rem;
+  color: var(--text);
+  background: var(--orange-soft);
+  border-left: 3px solid var(--orange);
+  border-radius: 6px;
+  font-size: .97rem;
+}
+.challenge-tag {
+  margin-right: .45rem;
+  color: var(--orange-ink);
+  font-family: var(--font-head);
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+/* Method diagrams placed inside the method cards */
+.method-panel {
+  margin: 1.1rem auto;
+}
+.method-panel.is-a {
+  max-width: 700px;
+}
+.method-panel.is-b {
+  max-width: 540px;
+}
+
+/* Interactive horizon explorer */
+.hz {
+  padding: 1rem 1rem 1.1rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.no-js .hz {
+  display: none;
+}
+.hz-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .9rem;
+  margin-bottom: 1rem;
+}
+.hz-play {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-width: 6.2rem;
+  min-height: 40px;
+  padding: .4rem 1rem;
+  color: #fff;
+  background: var(--green-dark);
+  border: 0;
+  border-radius: 1.25rem;
+  font-family: var(--font-head);
+  font-size: .95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hz-play:hover {
+  background: var(--green-deep);
+}
+.hz-play:focus-visible,
+.hz-range:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+.hz-range {
+  flex: 1 1 180px;
+  min-width: 0;
+  accent-color: var(--green);
+}
+.hz-readout {
+  min-width: 4.2rem;
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.hz-panels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.4rem;
+}
+.hz-panel .qual-label {
+  margin-bottom: .45rem;
+}
+.hz-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .5rem;
+}
+.hz-pair img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+.hz-col {
+  display: block;
+  margin-bottom: .25rem;
+  color: var(--muted);
+  font-size: .8rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 720px) {
+  .hz-panels {
+    grid-template-columns: 1fr;
+  }
+  .hz-pair {
+    max-width: 300px;
+    margin: 0 auto;
+  }
+}
+
 /* Underline that also runs beneath inline math (text-decoration skips KaTeX's inline-blocks). */
 u.has-math {
   text-decoration: none;
@@ -1764,7 +1893,7 @@ u.has-math {
         <div class="tldr-box">
           <h2 class="tldr-heading">TL;DR</h2>
           <p>
-            <strong>Latent Successor Models (LSM)</strong> learn visual representations for RL through <strong>generative successor modeling at arbitrary horizons</strong> and behavioral cloning, without reward or value prediction or pixel reconstruction. Sampling distant future latent states directly, instead of rolling out step by step, gives more accurate long-horizon value estimates. Across <strong>38 visual offline RL tasks</strong>, LSM improves over prior model-free and model-based methods, with particularly large gains on long-horizon tasks.
+            <strong>Latent Successor Models (LSM)</strong> learn visual representations for RL via <strong>generative successor modeling</strong> and behavioral cloning, with no reward, value, or pixel-reconstruction losses. By predicting distant future states directly in latent space, LSM improves value estimation and outperforms prior methods across <strong>38 visual offline RL tasks</strong>, most of all on long-horizon ones.
           </p>
         </div>
       </div>
@@ -1799,47 +1928,91 @@ u.has-math {
           <article class="failure-card">
             <h3>Reward- and value-supervised<br>representations</h3>
             <p class="failure-methods"><a class="citation-link" href="https://arxiv.org/abs/2203.04955" rel="external nofollow noopener" target="_blank">TD-MPC</a>, <a class="citation-link" href="https://arxiv.org/abs/2006.10742" rel="external nofollow noopener" target="_blank">Bisimulation</a>, <a class="citation-link" href="https://arxiv.org/abs/2501.16142" rel="external nofollow noopener" target="_blank">MR.Q</a></p>
-            <p>Combine representation learning with reward prediction and value estimation. Reconstruction-based alternatives may preserve visual details irrelevant to control.</p>
+            <p>Train the representation with reward prediction and value estimation.</p>
           </article>
           <article class="failure-card">
             <h3>Step-by-step<br>rollouts</h3>
             <p class="failure-methods"><a class="citation-link" href="https://arxiv.org/abs/1912.01603" rel="external nofollow noopener" target="_blank">Dreamer</a>, <a class="citation-link" href="https://arxiv.org/abs/2012.11547" rel="external nofollow noopener" target="_blank">LOMPO</a>, <a class="citation-link" href="https://arxiv.org/abs/2206.04779" rel="external nofollow noopener" target="_blank">OffDV2</a></p>
-            <p>Learn a one-step transition model and imagine trajectories recursively, typically for only 5&ndash;10 steps. Prediction errors accumulate over the horizon.</p>
+            <p>Recursively roll out a one-step model, so prediction errors accumulate over the horizon.</p>
           </article>
           <article class="failure-card">
             <h3>Pixel-space<br>successor models</h3>
             <p class="failure-methods"><a class="citation-link" href="https://openreview.net/forum?id=j6H7c3aQyb" rel="external nofollow noopener" target="_blank">TD-Flow</a>, <a class="citation-link" href="https://arxiv.org/abs/2605.15603" rel="external nofollow noopener" target="_blank">UHM</a></p>
-            <p>Sample distant future observations directly, but in pixel space, which may capture information irrelevant for value estimation and control.</p>
+            <p>Predict distant future observations directly, but in pixel space, which models visual details irrelevant to control.</p>
           </article>
         </div>
         <div class="prose">
           <p>
-            In our experiments, successor models trained in pixel space produce <span class="prior-ink">noisy future predictions</span>, while future latent states predicted by LSM remain visually coherent when decoded:
+            Successor models trained in pixel space produce <span class="prior-ink">noisy future predictions</span>, while LSM's latent predictions stay coherent when decoded. Drag the slider or press play to move through prediction horizons:
           </p>
         </div>
         <figure class="figure" id="qualitative">
-          <div class="qual-stack">
-            <div class="qual-row">
-              <p class="qual-label">TD-Flow <span class="qual-note">pixel space, samples from the marginal successor distribution</span></p>
-              <a class="fig-link" href="assets/papers/lsm/images/q_tdflow.png">
-                <img class="fig-img" src="assets/papers/lsm/images/q_tdflow.png" width="1801" height="744" loading="lazy" alt="Three initial observations of a robot arm scene, each followed by eight TD-Flow samples of future observations. The samples are noisy and some contain spurious or missing objects.">
-              </a>
+          <div class="hz" id="horizon-explorer">
+            <div class="hz-controls">
+              <button type="button" class="hz-play" aria-pressed="false"><i class="fas fa-play" aria-hidden="true"></i><span>Play</span></button>
+              <input class="hz-range" type="range" min="1" max="8" step="1" value="1" aria-label="Prediction horizon">
+              <output class="hz-readout" aria-live="off"><i>h</i> = 10</output>
             </div>
-            <div class="qual-row">
-              <p class="qual-label">UHM <span class="qual-note">pixel space, horizons \(h = 10, 20, \dots, 80\)</span></p>
-              <a class="fig-link" href="assets/papers/lsm/images/q_uhm.png">
-                <img class="fig-img" src="assets/papers/lsm/images/q_uhm.png" width="1801" height="745" loading="lazy" alt="The same three initial observations, each followed by UHM predictions at horizons 10 through 80. The predictions become increasingly noisy as the horizon grows.">
-              </a>
-            </div>
-            <div class="qual-row">
-              <p class="qual-label is-ours">LSM (Ours) <span class="qual-note">latent space, horizons \(h = 10, 20, \dots, 80\), decoded for visualization</span></p>
-              <a class="fig-link" href="assets/papers/lsm/images/q_lsm.png">
-                <img class="fig-img" src="assets/papers/lsm/images/q_lsm.png" width="1802" height="745" loading="lazy" alt="The same three initial observations, each followed by decoded LSM latent predictions at horizons 10 through 80. The predictions stay sharp and coherent through horizon 80.">
-              </a>
+            <div class="hz-panels">
+              <div class="hz-panel" data-method="tdflow">
+                <p class="qual-label">TD-Flow <span class="qual-note">pixel space</span></p>
+                <div class="hz-pair">
+                  <div>
+                    <span class="hz-col">start, <i>h</i> = 0</span>
+                    <img src="assets/papers/lsm/images/qual/tdflow_0.jpg" width="196" height="588" loading="lazy" alt="Three initial observations of a robot arm scene with two cubes.">
+                  </div>
+                  <div>
+                    <span class="hz-col hz-col-pred">sample 1 of 8</span>
+                    <img class="hz-pred" src="assets/papers/lsm/images/qual/tdflow_1.jpg" width="196" height="588" loading="lazy" alt="TD-Flow samples of future observations for the three initial observations.">
+                  </div>
+                </div>
+              </div>
+              <div class="hz-panel" data-method="uhm">
+                <p class="qual-label">UHM <span class="qual-note">pixel space</span></p>
+                <div class="hz-pair">
+                  <div>
+                    <span class="hz-col">start, <i>h</i> = 0</span>
+                    <img src="assets/papers/lsm/images/qual/uhm_0.jpg" width="196" height="588" loading="lazy" alt="Three initial observations of a robot arm scene with two cubes.">
+                  </div>
+                  <div>
+                    <span class="hz-col hz-col-pred"><i>h</i> = 10</span>
+                    <img class="hz-pred" src="assets/papers/lsm/images/qual/uhm_1.jpg" width="196" height="588" loading="lazy" alt="UHM predictions for the three initial observations at the selected horizon.">
+                  </div>
+                </div>
+              </div>
+              <div class="hz-panel" data-method="lsm">
+                <p class="qual-label is-ours">LSM (Ours) <span class="qual-note">latent space, decoded</span></p>
+                <div class="hz-pair">
+                  <div>
+                    <span class="hz-col">start, <i>h</i> = 0</span>
+                    <img src="assets/papers/lsm/images/qual/lsm_0.jpg" width="196" height="588" loading="lazy" alt="Three initial observations of a robot arm scene with two cubes.">
+                  </div>
+                  <div>
+                    <span class="hz-col hz-col-pred"><i>h</i> = 10</span>
+                    <img class="hz-pred" src="assets/papers/lsm/images/qual/lsm_1.jpg" width="196" height="588" loading="lazy" alt="Decoded LSM latent predictions for the three initial observations at the selected horizon.">
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
+          <noscript>
+            <div class="qual-stack">
+              <div class="qual-row">
+                <p class="qual-label">TD-Flow <span class="qual-note">pixel space, samples from the marginal successor distribution</span></p>
+                <img class="fig-img" src="assets/papers/lsm/images/q_tdflow.png" width="1801" height="744" loading="lazy" alt="Three initial observations of a robot arm scene, each followed by eight noisy TD-Flow samples of future observations.">
+              </div>
+              <div class="qual-row">
+                <p class="qual-label">UHM <span class="qual-note">pixel space, horizons 10 to 80</span></p>
+                <img class="fig-img" src="assets/papers/lsm/images/q_uhm.png" width="1801" height="745" loading="lazy" alt="Three initial observations, each followed by UHM predictions at horizons 10 through 80 that become increasingly noisy.">
+              </div>
+              <div class="qual-row">
+                <p class="qual-label is-ours">LSM (Ours) <span class="qual-note">latent space, horizons 10 to 80, decoded</span></p>
+                <img class="fig-img" src="assets/papers/lsm/images/q_lsm.png" width="1802" height="745" loading="lazy" alt="Three initial observations, each followed by decoded LSM predictions at horizons 10 through 80 that stay coherent.">
+              </div>
+            </div>
+          </noscript>
           <figcaption class="fig-caption">
-            <strong>Future predictions from different successor models.</strong> The first column shows the initial observation at \(h = 0\). TD-Flow's pixel-space samples are noisy and can contain spurious objects, and UHM's predictions degrade as the horizon increases. LSM's latent predictions, visualized with a decoder trained only to reconstruct observations, remain coherent through \(h = 80\) (env steps). See Fig. 6 in the paper. <span class="tap-hint">Tap to enlarge.</span>
+            <strong>Future predictions at different horizons.</strong> Each method is shown on three start states, with horizons in env steps. UHM degrades as the horizon grows, while LSM stays coherent through \(h = 80\). TD-Flow samples from the marginal successor distribution rather than a fixed horizon, so its panel steps through eight samples. See Fig. 6 in the paper.
           </figcaption>
         </figure>
       </div>
@@ -1852,41 +2025,31 @@ u.has-math {
         <h2 class="section-heading">Our method: <span class="accent">Latent Successor Models</span></h2>
         <div class="prose">
           <p>
-            <strong>Latent Successor Models (LSM)</strong> jointly learn an image encoder, a flow-based generative successor model, and a behavioral cloning policy. The successor model provides supervision about <strong>future outcomes</strong>, while behavioral cloning provides supervision about <strong>actions</strong>. We then sample the learned successor model at different horizons to construct return targets for a critic.
+            <strong>Latent Successor Models (LSM)</strong> jointly learn an image encoder, a flow-based generative successor model, and a behavioral cloning policy. Doing so raises <strong>three challenges</strong>, and each component below addresses one of them.
           </p>
         </div>
-        <figure class="figure method-figure">
-          <a class="fig-link fig-frame" href="assets/papers/lsm/images/method.png">
-            <img class="fig-img" src="assets/papers/lsm/images/method.png" width="2117" height="741" loading="lazy" alt="Two diagrams. (a) Bootstrapped flow matching: the encoder and LSM predict a future latent at horizon h from the current observation, while a target encoder and target LSM applied to the next observation at horizon h minus 1 provide target velocities at every noise level between 0 and 1. (b) Monte Carlo value estimation: from one encoded observation, LSM is sampled at horizons 1, 2, 3 and so on, and the predicted rewards and Q-values at those future latents are combined into a Monte Carlo return estimate.">
-          </a>
-          <figcaption class="fig-caption">
-            <strong>Key components of LSM.</strong> <em>(a)</em> From an offline dataset of transitions, the agent jointly learns visual representations and a latent successor model by bootstrapping flow velocities at all noise levels. Behavioral cloning is omitted for clarity. <em>(b)</em> Using the learned successor model, we directly sample future states at different horizons and construct a Monte Carlo return estimate for learning the critic, without predicting every intermediate state. <span class="tap-hint">Tap to enlarge.</span>
-          </figcaption>
-        </figure>
 
         <article class="method-card" id="representation">
           <div class="method-card-heading">
             <span class="method-number" aria-hidden="true">1</span>
             <h3>Learning representations without reward and value predictions</h3>
           </div>
+          <p class="challenge"><span class="challenge-tag">Challenge</span> Learn a compact latent space that keeps what matters for predicting the future and choosing actions, without pixel reconstruction or reward and value supervision, and without collapsing.</p>
           <div class="prose">
             <p>
-              An image encoder \(f\) maps observations to latent states shared by the successor model and the policy. The successor model predicts future outcomes in this latent space, so its objective also determines which information the encoder should retain. We train the representation with <strong>consistency between future predictions at different horizons</strong>, together with <strong>behavioral cloning</strong>.
-            </p>
-            <p>
-              If the same trainable encoder produced both the inputs and the targets, it could make prediction trivial by mapping distinct observations to the same latent state. Following BYOL, we use an <u>asymmetric target encoder</u> \(\bar f\):
+              The image encoder \(f\) is trained only by the <strong>successor modeling</strong> and <strong>behavioral cloning</strong> objectives. To avoid collapse, learning targets come from an <u>asymmetric target encoder</u> \(\bar f\), following BYOL:
             </p>
           </div>
           <div class="endpoint-grid">
             <div class="endpoint-card">
               <p class="endpoint-label">Online encoder \(f\) <span class="chip">inputs</span></p>
               <div class="endpoint-equation"> $$z = f(o)$$ </div>
-              <p> Encodes the current observation. The online latent \(z\) is the input to the successor model and the policy, and gradients flow through it. </p>
+              <p> Encodes the current observation and receives gradients. </p>
             </div>
             <div class="endpoint-card">
               <p class="endpoint-label">Target encoder \(\bar f\) <span class="chip">targets</span></p>
               <div class="endpoint-equation"> $$z' = \bar f(o')$$ </div>
-              <p> Encodes the next observation to construct learning targets. It is an exponential moving average of \(f\) and receives no gradients. </p>
+              <p> Encodes the next observation. It is an exponential moving average of \(f\) and receives no gradients. </p>
             </div>
           </div>
         </article>
@@ -1896,19 +2059,20 @@ u.has-math {
             <span class="method-number" aria-hidden="true">2</span>
             <h3>Bootstrapping flow velocities at all noise levels</h3>
           </div>
+          <p class="challenge"><span class="challenge-tag">Challenge</span> Different policies induce different successor models, so we need an off-policy objective that learns from transitions collected by the behavior policy and also trains the encoder.</p>
           <div class="prose">
             <p>
-              Different policies induce different successor models, so we need an off-policy objective that learns from transitions collected by the behavior policy. The successor measure at horizon \(h\) satisfies a recursion over horizons:
+              We bootstrap across horizons with a flow velocity field \(v\): predictions from the <u class="has-math">next time step at horizon \(h - 1\)</u> supervise predictions at the <u class="has-math">current time step at horizon \(h\)</u>, matching the target velocity \(\bar v\) at every noise level \(\tau \in [0, 1]\).
             </p>
           </div>
-          <div class="eq-box">
-            <span class="eq-tag">Horizon-conditioned successor measure</span> $$p^\pi(z_f \mid z, a, h) = \begin{cases} p(z_f \mid z, a), &amp; h = 1, \\ \mathbb{E}_{p(z' \mid z, a),\, \pi(a' \mid z')}\big[ p^\pi(z_f \mid z', a', h - 1) \big], &amp; h = 2, 3, \dots \end{cases}$$
-          </div>
-          <div class="prose">
-            <p>
-              We implement this recursion with a flow velocity field \(v\) conditioned on the horizon: predictions from the <u class="has-math">next time step at horizon \(h - 1\)</u> supervise predictions at the <u class="has-math">current time step at horizon \(h\)</u>, by bootstrapping the target velocity \(\bar v\) directly at every noise level \(\tau \in [0, 1]\).
-            </p>
-          </div>
+          <figure class="figure method-panel is-a">
+            <a class="fig-link fig-frame" href="assets/papers/lsm/images/method_a.png">
+              <img class="fig-img" src="assets/papers/lsm/images/method_a.png" width="1101" height="648" loading="lazy" alt="Diagram of bootstrapped flow matching. The encoder and LSM predict a future latent at horizon h from the current observation, while a target encoder and target LSM applied to the next observation at horizon h minus 1 provide target velocities at every noise level between 0 and 1.">
+            </a>
+            <figcaption class="fig-caption">
+              <strong>Bootstrapped flow matching.</strong> The target encoder and target LSM at the next observation supply velocity targets at every noise level. Behavioral cloning is omitted for clarity.
+            </figcaption>
+          </figure>
           <div id="losses">
             <div class="eq-box is-key">
               <span class="eq-tag">Bootstrapped flow-matching loss</span> $$\mathcal{L}(f, v; h) = \begin{cases} \mathbb{E}_{z^\tau = (1-\tau) z^0 + \tau z'}\Big[ \big\| v(z^\tau \mid \tau, z, a, h) - (z' - z^0) \big\|_2^2 \Big], &amp; h = 1, \\[0.6em] \mathbb{E}_{z^\tau \sim \bar p(z^\tau \mid \tau, z', a', h-1)}\Big[ \big\| v(z^\tau \mid \tau, z, a, h) - \bar v(z^\tau \mid \tau, z', a', h - 1) \big\|_2^2 \Big], &amp; h \ge 2. \end{cases} \tag{1}$$
@@ -1919,17 +2083,17 @@ u.has-math {
             <div class="endpoint-card">
               <p class="endpoint-label">At \(h = 1\) <span class="chip">next latent</span></p>
               <div class="endpoint-equation"> $$z^\tau = (1 - \tau)\, z^0 + \tau z'$$ </div>
-              <p> A standard flow-matching loss on the linear interpolation between noise and the target latent \(z'\), with regression target \(z' - z^0\). </p>
+              <p> Standard flow matching from noise to the next latent \(z'\). </p>
             </div>
             <div class="endpoint-card">
               <p class="endpoint-label">At \(h \ge 2\) <span class="chip">bootstrapping</span></p>
               <div class="endpoint-equation"> $$z^\tau = z^0 + \int_0^\tau \bar v(z^u \mid u, z', a', h - 1)\, du$$ </div>
-              <p> A <em>noisy</em> future latent, obtained by partially integrating the target flow at one shorter horizon, whose target velocity becomes the regression target. </p>
+              <p> A <em>noisy</em> future latent from the target flow at one shorter horizon, whose velocity is the regression target. </p>
             </div>
           </div>
           <div class="prose">
             <p>
-              Gradients of the encoder flow only through \(z = f(o)\), not through \(z' = \bar f(o')\), so the encoder cannot reduce the loss by changing both the inputs and the targets. During training we sample horizons uniformly, \(h \sim \mathrm{Unif}(\{1, \dots, H\})\). Minimizing this loss recovers the <strong>horizon-conditioned successor measure</strong> of the policy \(\pi\).
+              Horizons are sampled uniformly during training, \(h \sim \mathrm{Unif}(\{1, \dots, H\})\), and minimizing this loss recovers the <strong>horizon-conditioned successor measure</strong> of the policy \(\pi\).
             </p>
           </div>
         </article>
@@ -1939,100 +2103,110 @@ u.has-math {
             <span class="method-number" aria-hidden="true">3</span>
             <h3>Monte Carlo value estimation</h3>
           </div>
+          <p class="challenge"><span class="challenge-tag">Challenge</span> Aggregate predicted future outcomes across horizons into an accurate return estimate, without relying on autoregressive rollouts.</p>
           <div class="prose">
             <p>
-              To turn the successor model into return estimates, we sample future latent states <strong>directly at selected horizons</strong> and use their predicted rewards and values, avoiding the compounding errors of repeated one-step rollouts. With a reward predictor \(r(z, a)\) and a critic \(Q(z, a)\), we consider the truncated \(\lambda\)-return with maximum horizon \(H\):
+              We sample future latent states <strong>directly at selected horizons</strong> and combine their predicted rewards \(r(z, a)\) and values \(Q(z, a)\) into a truncated \(\lambda\)-return with maximum horizon \(H\):
             </p>
           </div>
+          <figure class="figure method-panel is-b">
+            <a class="fig-link fig-frame" href="assets/papers/lsm/images/method_b.png">
+              <img class="fig-img" src="assets/papers/lsm/images/method_b.png" width="848" height="645" loading="lazy" alt="Diagram of Monte Carlo value estimation. From one encoded observation, LSM is sampled at horizons 1, 2, 3 and so on, and the predicted rewards and Q-values at those future latents are combined into a Monte Carlo return estimate.">
+            </a>
+            <figcaption class="fig-caption">
+              <strong>Monte Carlo value estimation.</strong> LSM is sampled at different horizons from a single encoded observation, without predicting every intermediate state.
+            </figcaption>
+          </figure>
           <div class="eq-box">
             <span class="eq-tag">Truncated return</span> $$G^{\lambda, H}(z, a) = r(z, a) + \gamma \sum_{h=1}^{H} (\lambda\gamma)^{h-1} \Big[ (1 - \alpha_h)\, r(z_h, a_h) + \alpha_h\, Q(z_h, a_h) \Big]$$
             <p class="eq-where"> where \(\alpha_h = 1 - \lambda\) for \(h = 1, \dots, H - 1\) and \(\alpha_H = 1\). </p>
           </div>
           <div class="prose">
             <p>
-              By linearity of expectation, sampling horizons according to the geometric weights and drawing \(z_h\) from the successor model yields a Monte Carlo estimator \(\widehat{G}^{\lambda, H}(z, a)\) <u>without generating every intermediate state</u>.
+              Sampling horizons according to the geometric weights gives a Monte Carlo estimator \(\widehat{G}^{\lambda, H}(z, a)\) <u>without generating every intermediate state</u>.
             </p>
           </div>
           <div class="algo-grid">
             <div class="algo-card is-vf">
               <p class="algo-type">Value learning</p>
               <h4>Critic and reward</h4>
-              <p> The critic regresses onto the Monte Carlo return estimate, and the reward predictor onto dataset rewards:</p> $$\begin{aligned} \mathcal{L}(Q) &amp;= \mathbb{E}\Big[ \big( Q(z, a) - \widehat{G}^{\lambda, H}(z, a) \big)^2 \Big], \\ \mathcal{L}(r) &amp;= \mathbb{E}\Big[ \big( r(z, a) - r \big)^2 \Big]. \end{aligned}$$ <p>Both losses treat \(z = f(o)\) as a constant, so they do not train the image encoder.</p>
+              <p> The critic regresses onto the Monte Carlo return and the reward predictor onto dataset rewards, without training the encoder:</p> $$\begin{aligned} \mathcal{L}(Q) &amp;= \mathbb{E}\Big[ \big( Q(z, a) - \widehat{G}^{\lambda, H}(z, a) \big)^2 \Big], \\ \mathcal{L}(r) &amp;= \mathbb{E}\Big[ \big( r(z, a) - r \big)^2 \Big]. \end{aligned}$$
             </div>
             <div class="algo-card is-ivf">
               <p class="algo-type">Policy extraction</p>
               <h4>Rejection sampling</h4>
-              <p> The policy selects the best action among \(N\) candidates sampled from a flow-based behavioral cloning policy \(\pi_\beta\):</p> $$\pi(a \mid z) \overset{d}{=} \operatorname*{arg\,max}_{a_1,\,\dots,\,a_N:\ a_i \sim \pi_\beta(a \mid z)} Q(z, a_i).$$ <p>The BC policy is learned along with the image encoder using the standard flow-matching loss.</p>
+              <p> The policy picks the best of \(N\) candidate actions from a flow-based behavioral cloning policy \(\pi_\beta\):</p> $$\pi(a \mid z) \overset{d}{=} \operatorname*{arg\,max}_{a_1,\,\dots,\,a_N:\ a_i \sim \pi_\beta(a \mid z)} Q(z, a_i).$$
             </div>
           </div>
-          <details class="toggle" id="algorithm-1">
-            <summary>
-              <i class="fas fa-chevron-right chev" aria-hidden="true"></i>
-              <span><span class="when-closed">Show</span><span class="when-open">Hide</span> Algorithm 1</span>
-            </summary>
-            <div class="toggle-body">
-              <figure class="figure">
-                <div class="algorithm-scroll" role="region" aria-labelledby="algorithm-title" tabindex="0">
-                  <div class="algorithm-panel">
-                    <p class="algorithm-title" id="algorithm-title">
-                      <strong>Algorithm 1</strong>
-                      <span class="algorithm-vf">Latent Successor Models (LSM)</span>
-                    </p>
-                    <p class="algorithm-input">
-                      <strong>Input:</strong> Dataset \(D\), maximum horizon \(H\), discount \(\gamma\), return coefficient \(\lambda\).
-                    </p>
-                    <ol class="algorithm-steps">
-                      <li>
-                        <span class="algorithm-statement">Initialize image encoder \(f_\theta\), successor velocity \(v_\phi\), reward predictor \(r_\nu\), critic \(Q_\mu\), and flow BC velocity \(v^\beta_\xi\).</span>
-                      </li>
-                      <li>
-                        <span class="algorithm-statement">Initialize target parameters \(\bar\theta \leftarrow \theta\), \(\bar\phi \leftarrow \phi\), and \(\bar\mu \leftarrow \mu\).</span>
-                      </li>
-                      <li><span class="algorithm-statement"><strong>for each training iteration do</strong></span></li>
-                      <li class="algorithm-nested">
-                        <span class="algorithm-statement">Sample a batch \(\{(o, a, r, o')\} \sim D\).</span>
-                      </li>
-                      <li class="algorithm-nested">
-                        <span class="algorithm-statement">Encode latent \(z = f_\theta(o)\) and target latent \(z' = f_{\bar\theta}(o')\).</span>
-                      </li>
-                      <li class="algorithm-nested">
-                        <span class="algorithm-statement">Sample prediction horizons \(h \sim \mathrm{Unif}(\{1, \dots, H\})\).</span>
-                      </li>
-                      <li class="algorithm-nested">
-                        <span class="algorithm-statement">Update \(\theta\) and \(\phi\) using \(\mathcal{L}(f_\theta, v_\phi; h)\) with targets \(f_{\bar\theta}\) and \(v_{\bar\phi}\).</span>
-                        <span class="algorithm-comment">Learn the encoder and the successor model</span>
-                      </li>
-                      <li class="algorithm-nested">
-                        <span class="algorithm-statement">Update \(\theta\) and \(\xi\) using the flow-matching loss \(\mathcal{L}(f_\theta, v^\beta_\xi)\).</span>
-                        <span class="algorithm-comment">Learn the encoder and the flow BC policy</span>
-                      </li>
-                      <li class="algorithm-nested">
-                        <span class="algorithm-statement">Construct MC return targets \(\widehat{G}^{\lambda, H}(z, a)\) using \(v_\phi\), \(r_\nu\), \(Q_{\bar\mu}\), and \(\pi\).</span>
-                      </li>
-                      <li class="algorithm-nested">
-                        <span class="algorithm-statement">Update \(\mu\) using \(\mathcal{L}(Q_\mu)\), treating \(z\) and the targets as constants.</span>
-                        <span class="algorithm-comment">Learn the critic</span>
-                      </li>
-                      <li class="algorithm-nested">
-                        <span class="algorithm-statement">Update \(\nu\) using \(\mathcal{L}(r_\nu)\), treating \(z\) as constant.</span>
-                        <span class="algorithm-comment">Learn the reward predictor</span>
-                      </li>
-                      <li class="algorithm-nested">
-                        <span class="algorithm-statement">Update \(\bar\theta\), \(\bar\phi\), and \(\bar\mu\) using exponential moving averages.</span>
-                        <span class="algorithm-comment">Update the target parameters</span>
-                      </li>
-                      <li><span class="algorithm-statement"><strong>end for</strong></span></li>
-                    </ol>
-                  </div>
-                </div>
-                <p class="scroll-hint" aria-hidden="true"><i class="fas fa-arrows-left-right"></i> Swipe to see the full algorithm</p>
-                <figcaption class="fig-caption">
-                  <strong>Algorithm 1:</strong> Line 7 uses the bootstrapped flow-matching loss in <a href="#losses">Eq. (1)</a>. Only lines 7&ndash;8 update the image encoder.
-                </figcaption>
-              </figure>
-            </div>
-          </details>
         </article>
+
+        <details class="toggle" id="algorithm-1">
+          <summary>
+            <i class="fas fa-chevron-right chev" aria-hidden="true"></i>
+            <span>Pseudocode of LSM</span>
+          </summary>
+          <div class="toggle-body">
+            <figure class="figure">
+              <div class="algorithm-scroll" role="region" aria-labelledby="algorithm-title" tabindex="0">
+                <div class="algorithm-panel">
+                  <p class="algorithm-title" id="algorithm-title">
+                    <strong>Algorithm 1</strong>
+                    <span class="algorithm-vf">Latent Successor Models (LSM)</span>
+                  </p>
+                  <p class="algorithm-input">
+                    <strong>Input:</strong> Dataset \(D\), maximum horizon \(H\), discount \(\gamma\), return coefficient \(\lambda\).
+                  </p>
+                  <ol class="algorithm-steps">
+                    <li>
+                      <span class="algorithm-statement">Initialize image encoder \(f_\theta\), successor velocity \(v_\phi\), reward predictor \(r_\nu\), critic \(Q_\mu\), and flow BC velocity \(v^\beta_\xi\).</span>
+                    </li>
+                    <li>
+                      <span class="algorithm-statement">Initialize target parameters \(\bar\theta \leftarrow \theta\), \(\bar\phi \leftarrow \phi\), and \(\bar\mu \leftarrow \mu\).</span>
+                    </li>
+                    <li><span class="algorithm-statement"><strong>for each training iteration do</strong></span></li>
+                    <li class="algorithm-nested">
+                      <span class="algorithm-statement">Sample a batch \(\{(o, a, r, o')\} \sim D\).</span>
+                    </li>
+                    <li class="algorithm-nested">
+                      <span class="algorithm-statement">Encode latent \(z = f_\theta(o)\) and target latent \(z' = f_{\bar\theta}(o')\).</span>
+                    </li>
+                    <li class="algorithm-nested">
+                      <span class="algorithm-statement">Sample prediction horizons \(h \sim \mathrm{Unif}(\{1, \dots, H\})\).</span>
+                    </li>
+                    <li class="algorithm-nested">
+                      <span class="algorithm-statement">Update \(\theta\) and \(\phi\) using \(\mathcal{L}(f_\theta, v_\phi; h)\) with targets \(f_{\bar\theta}\) and \(v_{\bar\phi}\).</span>
+                      <span class="algorithm-comment">Learn the encoder and the successor model</span>
+                    </li>
+                    <li class="algorithm-nested">
+                      <span class="algorithm-statement">Update \(\theta\) and \(\xi\) using the flow-matching loss \(\mathcal{L}(f_\theta, v^\beta_\xi)\).</span>
+                      <span class="algorithm-comment">Learn the encoder and the flow BC policy</span>
+                    </li>
+                    <li class="algorithm-nested">
+                      <span class="algorithm-statement">Construct MC return targets \(\widehat{G}^{\lambda, H}(z, a)\) using \(v_\phi\), \(r_\nu\), \(Q_{\bar\mu}\), and \(\pi\).</span>
+                    </li>
+                    <li class="algorithm-nested">
+                      <span class="algorithm-statement">Update \(\mu\) using \(\mathcal{L}(Q_\mu)\), treating \(z\) and the targets as constants.</span>
+                      <span class="algorithm-comment">Learn the critic</span>
+                    </li>
+                    <li class="algorithm-nested">
+                      <span class="algorithm-statement">Update \(\nu\) using \(\mathcal{L}(r_\nu)\), treating \(z\) as constant.</span>
+                      <span class="algorithm-comment">Learn the reward predictor</span>
+                    </li>
+                    <li class="algorithm-nested">
+                      <span class="algorithm-statement">Update \(\bar\theta\), \(\bar\phi\), and \(\bar\mu\) using exponential moving averages.</span>
+                      <span class="algorithm-comment">Update the target parameters</span>
+                    </li>
+                    <li><span class="algorithm-statement"><strong>end for</strong></span></li>
+                  </ol>
+                </div>
+              </div>
+              <p class="scroll-hint" aria-hidden="true"><i class="fas fa-arrows-left-right"></i> Swipe to see the full algorithm</p>
+              <figcaption class="fig-caption">
+                <strong>Algorithm 1:</strong> Line 7 uses the bootstrapped flow-matching loss in <a href="#losses">Eq. (1)</a>. Only lines 7&ndash;8 update the image encoder.
+              </figcaption>
+            </figure>
+          </div>
+        </details>
       </div>
     </section>
 
@@ -2051,15 +2225,15 @@ u.has-math {
             <h3 id="ogbench-frames-title">Visual OGBench <span class="has-text-weight-normal">(25 tasks)</span></h3>
             <div class="benchmark-grid">
               <figure class="benchmark-card">
-                <img class="benchmark-img" src="assets/papers/lsm/images/benchmarks/ogbench-cube-double.jpg" width="512" height="512" loading="lazy" alt="Visual OGBench cube task: a robot arm above a table with a red cube and a blue cube.">
+                <video class="benchmark-video" loop muted playsinline preload="none" width="384" height="384" poster="assets/papers/lsm/videos/ogbench-cube-double.jpg" src="assets/papers/lsm/videos/ogbench-cube-double.mp4" aria-label="Visual OGBench cube task: a robot arm above a table with a red cube and a blue cube."></video>
                 <figcaption>visual-cube</figcaption>
               </figure>
               <figure class="benchmark-card">
-                <img class="benchmark-img" src="assets/papers/lsm/images/benchmarks/ogbench-scene.jpg" width="512" height="512" loading="lazy" alt="Visual OGBench scene task: a robot arm with a drawer, a window, a cube and two buttons.">
+                <video class="benchmark-video" loop muted playsinline preload="none" width="384" height="384" poster="assets/papers/lsm/videos/ogbench-scene.jpg" src="assets/papers/lsm/videos/ogbench-scene.mp4" aria-label="Visual OGBench scene task: a robot arm with a drawer, a window, a cube and two buttons."></video>
                 <figcaption>visual-scene</figcaption>
               </figure>
               <figure class="benchmark-card">
-                <img class="benchmark-img" src="assets/papers/lsm/images/benchmarks/ogbench-puzzle-3x3.jpg" width="512" height="512" loading="lazy" alt="Visual OGBench puzzle task: a robot arm above a 3 by 3 grid of colored buttons.">
+                <video class="benchmark-video" loop muted playsinline preload="none" width="384" height="384" poster="assets/papers/lsm/videos/ogbench-puzzle-3x3.jpg" src="assets/papers/lsm/videos/ogbench-puzzle-3x3.mp4" aria-label="Visual OGBench puzzle task: a robot arm above a 3 by 3 grid of colored buttons."></video>
                 <figcaption>visual-puzzle</figcaption>
               </figure>
             </div>
@@ -2067,17 +2241,16 @@ u.has-math {
           <div class="benchmark-group" role="group" aria-labelledby="mmbench-frames-title">
             <h3 id="mmbench-frames-title">MMBench2 <span class="has-text-weight-normal">(10 tasks)</span></h3>
             <div class="benchmark-grid">
-              <!-- TODO: confirm the captions of the two pygame frames below. -->
               <figure class="benchmark-card">
-                <img class="benchmark-img" src="assets/papers/lsm/images/benchmarks/mmbench2-ms-push-banana.jpg" width="512" height="512" loading="lazy" alt="MMBench2 ManiSkill task: a robot arm on a wooden table with a banana and a red and white target.">
+                <video class="benchmark-video" loop muted playsinline preload="none" width="384" height="384" poster="assets/papers/lsm/videos/mmbench2-ms-push-banana.jpg" src="assets/papers/lsm/videos/mmbench2-ms-push-banana.mp4" aria-label="MMBench2 ManiSkill task: a robot arm on a wooden table with a banana and a red and white target."></video>
                 <figcaption>maniskill</figcaption>
               </figure>
               <figure class="benchmark-card">
-                <img class="benchmark-img" src="assets/papers/lsm/images/benchmarks/mmbench2-pygame-point-maze.jpg" width="512" height="512" loading="lazy" alt="MMBench2 2D game: an orange point moving through a dark maze toward a green goal.">
+                <video class="benchmark-video" loop muted playsinline preload="none" width="384" height="384" poster="assets/papers/lsm/videos/mmbench2-pygame-point-maze.jpg" src="assets/papers/lsm/videos/mmbench2-pygame-point-maze.mp4" aria-label="MMBench2 2D game: an orange point moving through a dark maze toward a green goal."></video>
                 <figcaption>pygame</figcaption>
               </figure>
               <figure class="benchmark-card">
-                <img class="benchmark-img" src="assets/papers/lsm/images/benchmarks/mmbench2-pygame-foraging.jpg" width="512" height="512" loading="lazy" alt="MMBench2 2D game: a character on a green field with a house and scattered crates.">
+                <video class="benchmark-video" loop muted playsinline preload="none" width="384" height="384" poster="assets/papers/lsm/videos/mmbench2-pygame-foraging.jpg" src="assets/papers/lsm/videos/mmbench2-pygame-foraging.mp4" aria-label="MMBench2 2D game: a character on a green field with a house and scattered crates."></video>
                 <figcaption>pygame</figcaption>
               </figure>
             </div>
@@ -2086,26 +2259,27 @@ u.has-math {
             <h3 id="robomimic-frames-title">Visual Robomimic <span class="has-text-weight-normal">(3 tasks)</span></h3>
             <div class="benchmark-grid">
               <figure class="benchmark-card">
-                <img class="benchmark-img" src="assets/papers/lsm/images/benchmarks/robomimic-lift.jpg" width="512" height="512" loading="lazy" alt="Visual Robomimic lift: a robot gripper above a small red cube on a white table.">
+                <video class="benchmark-video" loop muted playsinline preload="none" width="384" height="384" poster="assets/papers/lsm/videos/robomimic-lift.jpg" src="assets/papers/lsm/videos/robomimic-lift.mp4" aria-label="Visual Robomimic lift: a robot gripper above a small red cube on a white table."></video>
                 <figcaption>visual-lift</figcaption>
               </figure>
               <figure class="benchmark-card">
-                <img class="benchmark-img" src="assets/papers/lsm/images/benchmarks/robomimic-can.jpg" width="512" height="512" loading="lazy" alt="Visual Robomimic can: a robot arm moving a can between two wooden bins.">
+                <video class="benchmark-video" loop muted playsinline preload="none" width="384" height="384" poster="assets/papers/lsm/videos/robomimic-can.jpg" src="assets/papers/lsm/videos/robomimic-can.mp4" aria-label="Visual Robomimic can: a robot arm moving a can between two wooden bins."></video>
                 <figcaption>visual-can</figcaption>
               </figure>
               <figure class="benchmark-card">
-                <img class="benchmark-img" src="assets/papers/lsm/images/benchmarks/robomimic-square.jpg" width="512" height="512" loading="lazy" alt="Visual Robomimic square: a robot gripper holding a square nut above two pegs.">
+                <video class="benchmark-video" loop muted playsinline preload="none" width="384" height="384" poster="assets/papers/lsm/videos/robomimic-square.jpg" src="assets/papers/lsm/videos/robomimic-square.mp4" aria-label="Visual Robomimic square: a robot gripper holding a square nut above two pegs."></video>
                 <figcaption>visual-square</figcaption>
               </figure>
             </div>
           </div>
         </div>
         <p class="scroll-hint" aria-hidden="true"><i class="fas fa-arrows-left-right"></i> Swipe to see all example tasks</p>
+        <p class="benchmark-credit">Clips replay episodes from the public <a href="https://github.com/seohongpark/ogbench" rel="external nofollow noopener" target="_blank">OGBench</a>, <a href="https://huggingface.co/datasets/nicklashansen/mmbench2" rel="external nofollow noopener" target="_blank">MMBench2</a> (CC BY 4.0), and <a href="https://robomimic.github.io/" rel="external nofollow noopener" target="_blank">Robomimic</a> datasets.</p>
 
         <div class="result-block" id="long-horizon">
           <h3 class="result-title">LSM improves long-horizon future prediction and value estimation</h3>
           <p class="mb-5">
-            On <span class="env">visual-cube-double-task3</span> and <span class="env">visual-scene-task3</span>, we compare direct sampling from LSM at a specified horizon against autoregressive rollouts from LSM and from a separately trained one-step transition model that uses the same visual encoder. Ground truth comes from 100 real trajectories collected under LSM's policy.
+            Sampling LSM directly at the target horizon gives lower future-prediction and value-estimation errors at long horizons than autoregressive rollouts from LSM or from a one-step model.
           </p>
           <figure class="figure is-medium">
             <a class="fig-link fig-frame" href="assets/papers/lsm/images/prediction_value_error.png">
@@ -2113,7 +2287,7 @@ u.has-math {
             </a>
             <figcaption class="fig-caption">
               <strong>Direct sampling from LSM achieves the lowest errors at longer horizons.</strong>
-              <em>(Left)</em> Future prediction error, measured by the squared maximum mean discrepancy (&darr;) against ground-truth distributions at different horizons. The one-step model is more accurate at short horizons, while direct predictions from LSM become more accurate at horizons of 80 steps and above and remain relatively stable beyond \(h = 100\). <em>(Right)</em> Value estimation error, measured by the mean squared error (&darr;) against the ground-truth value for different maximum horizons \(H\) in the \(\lambda\)-return estimate. <span class="tap-hint">Tap to enlarge.</span>
+              <em>(Left)</em> Future prediction error (squared MMD, &darr;) at different horizons. <em>(Right)</em> Value estimation error (MSE, &darr;) for different maximum horizons \(H\). Measured on <span class="env">visual-cube-double-task3</span> and <span class="env">visual-scene-task3</span>. <span class="tap-hint">Tap to enlarge.</span>
             </figcaption>
           </figure>
         </div>
@@ -2121,7 +2295,7 @@ u.has-math {
         <div class="result-block" id="representations">
           <h3 class="result-title">LSM learns good visual representations for value estimation and control</h3>
           <p class="mb-5">
-            We compare against four alternative objectives for training the image encoder: reconstruction, contrastive learning (SimCLR), one-step latent prediction (one-step BYOL), and bisimulation. For each, we learn latent successor models and policies on top of the representation without propagating their gradients into the encoder.
+            Compared with encoders trained by reconstruction, contrastive learning (SimCLR), one-step latent prediction (one-step BYOL), or bisimulation, LSM's representation gives the lowest value error and the highest success rate.
           </p>
           <figure class="figure is-medium">
             <a class="fig-link fig-frame" href="assets/papers/lsm/images/representation_comparison.png">
@@ -2129,7 +2303,7 @@ u.has-math {
             </a>
             <figcaption class="fig-caption">
               <strong>LSM achieves the lowest value estimation error and the highest success rate.</strong>
-              <em>(Left)</em> MSE (&darr;) of \(\lambda\)-return estimates against ground-truth values. <em>(Right)</em> Success rate (&uarr;) of policies learned on top of each representation. Reconstruction, SimCLR, and one-step BYOL all perform worse, and one-step BYOL and bisimulation exhibit substantially larger errors due to representation collapse. <span class="tap-hint">Tap to enlarge.</span>
+              <em>(Left)</em> MSE (&darr;) of \(\lambda\)-return estimates against ground-truth values. <em>(Right)</em> Success rate (&uarr;) of policies learned on top of each frozen representation. <span class="tap-hint">Tap to enlarge.</span>
             </figcaption>
           </figure>
         </div>
@@ -2137,7 +2311,7 @@ u.has-math {
         <div class="result-block" id="offline-rl">
           <h3 class="result-title">LSM outperforms prior offline RL methods on visual benchmarks</h3>
           <p class="mb-5">
-            We compare against representative model-free methods (BC, IQL, ReBRAC, IFQL, FQL, QC, and QC-IFQL) and model-based methods that use either a one-step model (LOMPO, OffDV2) or a successor model (PTD-Flow, LUHM).
+            Against model-free and model-based baselines, LSM performs best in <strong>four of five</strong> Visual OGBench domains and on the hardest Visual Robomimic task, with the largest gains on long-horizon manipulation, while trailing the strongest baselines on two MMBench2 domains.
           </p>
           <div id="full-results">
             <div class="table-toolbar">
@@ -2161,11 +2335,6 @@ u.has-math {
             <p class="scroll-hint" aria-hidden="true"><i class="fas fa-arrows-left-right"></i> Swipe to see all methods</p>
             <noscript><p class="table-notes">Enable JavaScript to browse the result tables, or see Tables 1&ndash;4 in the paper.</p></noscript>
           </div>
-          <div class="prose result-takeaways">
-            <p>
-              On Visual OGBench, LSM performs best in <strong>four of five domains</strong>, with particularly large gains on long-horizon manipulation tasks. On <span class="env">visual-puzzle-4x4</span>, all model-based methods including LSM fail to make progress. On MMBench2, LSM achieves the highest mean scores on <span class="env">og-point</span> and <span class="env">pygame</span>, while trailing the strongest baselines on <span class="env">dmcontrol</span> and <span class="env">maniskill</span>. On Visual Robomimic, LSM matches the best performance on <span class="env">visual-lift</span> and <span class="env">visual-can</span> and achieves the highest mean success rate on the most challenging task, <span class="env">visual-square</span>.
-            </p>
-          </div>
         </div>
 
         <div class="result-block" id="ablations">
@@ -2177,7 +2346,7 @@ u.has-math {
                 <a class="fig-link fig-frame" href="assets/papers/lsm/images/ablation_encoder.png">
                   <img class="fig-img" src="assets/papers/lsm/images/ablation_encoder.png" width="1111" height="748" loading="lazy" alt="Success rate over 0.5 million gradient steps. LSM rises to about 53 percent. Removing the target encoder ends near 17 percent, and removing successor-model or behavioral-cloning gradients to the encoder stays near zero.">
                 </a>
-                <figcaption class="fig-caption"> Stopping gradients from either the behavioral cloning or the successor modeling objective to the image encoder substantially reduces performance, as does removing the target image encoder. </figcaption>
+                <figcaption class="fig-caption"> Both objectives must train the encoder, and the target encoder is needed. </figcaption>
               </figure>
             </article>
             <article class="study">
@@ -2186,7 +2355,7 @@ u.has-math {
                 <a class="fig-link fig-frame" href="assets/papers/lsm/images/ablation_architecture.png">
                   <img class="fig-img" src="assets/papers/lsm/images/ablation_architecture.png" width="1105" height="700" loading="lazy" alt="Success rate over 0.5 million gradient steps. LSM rises to about 53 percent, while the MLP variant stays near zero.">
                 </a>
-                <figcaption class="fig-caption"> LSM uses a residual block with adaptive layer normalization for its successor model. Replacing it with an MLP backbone keeps success near 0% throughout training. </figcaption>
+                <figcaption class="fig-caption"> Replacing the residual AdaLN backbone with an MLP keeps success near 0%. </figcaption>
               </figure>
             </article>
             <article class="study">
@@ -2195,26 +2364,10 @@ u.has-math {
                 <a class="fig-link fig-frame" href="assets/papers/lsm/images/ablation_components.png">
                   <img class="fig-img" src="assets/papers/lsm/images/ablation_components.png" width="1126" height="826" loading="lazy" alt="Bar chart of success rate: LSM about 65 percent, coupled CFM objective about 53 percent, nu-return estimator about 64 percent, deterministic actor about 2 percent.">
                 </a>
-                <figcaption class="fig-caption"> LSM benefits from the bootstrapped flow-matching loss (65 vs. 53 with LUHM's coupled CFM objective) and most from rejection sampling (65 vs. 2 with a deterministic actor), while the choice of return estimator has little effect. </figcaption>
+                <figcaption class="fig-caption"> The bootstrapped loss and rejection sampling both help, while the return estimator matters little. </figcaption>
               </figure>
             </article>
           </div>
-          <details class="toggle" id="hyperparameters">
-            <summary>
-              <i class="fas fa-chevron-right chev" aria-hidden="true"></i>
-              <span><span class="when-closed">Show</span><span class="when-open">Hide</span> hyperparameter sensitivity</span>
-            </summary>
-            <div class="toggle-body">
-              <figure class="figure is-narrow">
-                <a class="fig-link fig-frame" href="assets/papers/lsm/images/hyperparameters.png">
-                  <img class="fig-img" src="assets/papers/lsm/images/hyperparameters.png" width="1357" height="2290" loading="lazy" alt="Five rows of bar charts, each with panels for Visual OGBench, MMBench2 and Visual Robomimic, varying the discount factor, the final maximum horizon, the final lambda-return coefficient, and the number of candidate actions during training and evaluation.">
-                </a>
-                <figcaption class="fig-caption">
-                  <strong>Sensitivity of LSM to different hyperparameters.</strong> We vary <em>(a)</em> the discount factor \(\gamma\), <em>(b)</em> the final maximum horizon \(H_{\text{final}}\), <em>(c)</em> the final \(\lambda\)-return coefficient \(\lambda_{\text{final}}\), and the number of candidate actions during <em>(d)</em> training and <em>(e)</em> evaluation, holding all other hyperparameters at their defaults. We select \(\gamma\) and \(H_{\text{final}}\) separately for each benchmark and share the remaining values across all three. <span class="tap-hint">Tap to enlarge.</span>
-                </figcaption>
-              </figure>
-            </div>
-          </details>
         </div>
       </div>
     </section>
@@ -2538,6 +2691,88 @@ u.has-math {
     initCopy();
   });
 })();
+  </script>
+  <script>
+  // Horizon explorer: step the three successor-model panels through prediction horizons.
+  (function () {
+    var root = document.getElementById("horizon-explorer");
+    if (!root) return;
+    var BASE = "assets/papers/lsm/images/qual/";
+    var STEPS = 8;
+    var range = root.querySelector(".hz-range");
+    var play = root.querySelector(".hz-play");
+    var readout = root.querySelector(".hz-readout");
+    var panels = Array.prototype.slice.call(root.querySelectorAll(".hz-panel"));
+    var timer = null;
+
+    // Preload every frame so stepping never flashes.
+    panels.forEach(function (panel) {
+      for (var i = 1; i <= STEPS; i++) {
+        new Image().src = BASE + panel.dataset.method + "_" + i + ".jpg";
+      }
+    });
+
+    function show(step) {
+      var horizon = step * 10;
+      range.value = step;
+      range.setAttribute("aria-valuetext", "horizon " + horizon);
+      readout.innerHTML = "<i>h</i> = " + horizon;
+      panels.forEach(function (panel) {
+        var method = panel.dataset.method;
+        panel.querySelector(".hz-pred").src = BASE + method + "_" + step + ".jpg";
+        panel.querySelector(".hz-col-pred").innerHTML =
+          method === "tdflow" ? "sample " + step + " of " + STEPS : "<i>h</i> = " + horizon;
+      });
+    }
+
+    function stop() {
+      if (timer === null) return;
+      clearInterval(timer);
+      timer = null;
+      play.setAttribute("aria-pressed", "false");
+      play.innerHTML = '<i class="fas fa-play" aria-hidden="true"></i><span>Play</span>';
+    }
+
+    function start() {
+      play.setAttribute("aria-pressed", "true");
+      play.innerHTML = '<i class="fas fa-pause" aria-hidden="true"></i><span>Pause</span>';
+      timer = setInterval(function () {
+        show((Number(range.value) % STEPS) + 1);
+      }, 900);
+    }
+
+    play.addEventListener("click", function () {
+      if (timer === null) start(); else stop();
+    });
+    range.addEventListener("input", function () {
+      stop();
+      show(Number(range.value));
+    });
+    show(1);
+  })();
+  </script>
+  <script>
+  // Example-task clips: play only while on screen, and not at all under reduced motion.
+  (function () {
+    var videos = document.querySelectorAll(".benchmark-video");
+    if (!videos.length || !("IntersectionObserver" in window)) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        var video = entry.target;
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.2) {
+          var playing = video.play();
+          if (playing && typeof playing.catch === "function") playing.catch(function () {});
+        } else {
+          video.pause();
+        }
+      });
+    }, { threshold: 0.2 });
+    Array.prototype.forEach.call(videos, function (video) {
+      video.muted = true;
+      observer.observe(video);
+    });
+  })();
   </script>
 </body>
 </html>
